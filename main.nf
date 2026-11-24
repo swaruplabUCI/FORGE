@@ -1101,15 +1101,41 @@ workflow RNA {
             tuple(row.sample_id, rna_file)
         }
 
-    // Step 1 - Run CellBender
-    log.info "Step 1: Running CellBender ambient RNA removal..."
-    CELLBENDER(ch_all_files)
+    // Step 1 - Run CellBender (optional)
+    //
+    // CellBender learns its ambient profile from EMPTY DROPLETS, so it requires a
+    // RAW droplet matrix. Entering the pipeline at an already-cell-called matrix
+    // (CellRanger *_filtered_feature_bc_matrix.h5, or any upstream-filtered input)
+    // leaves it nothing to learn the background from, and its droplet budget
+    // (cellbender.total_droplets, default 20000) then exceeds the entire input.
+    // Before this gate existed, CELLBENDER was invoked unconditionally and such an
+    // entry point was simply not expressible.
+    //
+    // Default stays `true`: raw entry with ambient removal is FORGE's native path
+    // and nothing about existing runs changes.
+    def run_cellbender = params.cellbender.run == null ? true : params.cellbender.run
 
-    // Step 2 - Run QC on CellBender-filtered data
+    def ch_rna_for_qc
+    if (run_cellbender) {
+        log.info "Step 1: Running CellBender ambient RNA removal..."
+        CELLBENDER(ch_all_files)
+        ch_rna_for_qc = CELLBENDER.out.filtered_h5
+    } else {
+        log.warn """
+        Step 1: CellBender SKIPPED (cellbender.run = false).
+          RNA QC will read the manifest's rna_file directly, so that input is
+          assumed to be ALREADY cell-called and ambient-corrected. Retention
+          reported downstream therefore EXCLUDES FORGE's cell-calling and
+          ambient-removal stages and understates what the pipeline does.
+        """.stripIndent()
+        ch_rna_for_qc = ch_all_files
+    }
+
+    // Step 2 - Run QC on the RNA matrices (CellBender-filtered, or raw passthrough)
     // Demux files resolved per-sample from generic maps (demux_metadata, demux_souporcell_dirs).
     // For datasets without demultiplexing (e.g., 10x PBMC), both resolve to NO_FILE.
     log.info "Step 2: Running RNA QC and demultiplexing..."
-    ch_qc_input = CELLBENDER.out.filtered_h5.map { sample, h5 ->
+    ch_qc_input = ch_rna_for_qc.map { sample, h5 ->
         tuple(sample, h5, resolveDemuxMetadata(sample), resolveDemuxSouporcell(sample))
     }
     RNA_QC(ch_qc_input)
@@ -1201,7 +1227,10 @@ workflow RNA {
     qc_h5ads = RNA_QC.out.filtered_h5ad
     pre_qc_plots = CONCAT_BATCHES.out.plots
     post_qc_plots = PLOT_POST_SCANVI.out.plots
-    cellbender_reports = CELLBENDER.out.report
+    // Empty when CellBender is gated off -- the process never ran, so there is no
+    // report to emit. Consumers must tolerate an empty channel rather than assume
+    // one report per sample.
+    cellbender_reports = run_cellbender ? CELLBENDER.out.report : Channel.empty()
 
 }
 
