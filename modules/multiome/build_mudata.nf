@@ -14,6 +14,7 @@ process BUILD_MUDATA {
     output:
     path "integrated.h5mu", emit: mudata
     path "mudata_stats.json", emit: stats
+    path "qc_counts_*.json", emit: qc_counts
 
     script:
     def atac_annot_arg = atac_annotations.name != 'NO_FILE' ? "--atac_annotations ${atac_annotations}" : ""

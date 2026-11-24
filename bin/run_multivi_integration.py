@@ -108,6 +108,34 @@ def main():
     # Store joint latent representation back into MuData
     mdata.obsm["X_MultiVI"] = mvi.get_latent_representation(modality="joint")
 
+    # Per-modality latents, for the SAME cells and in the SAME row order as the
+    # joint one. FOSCTTM compares a cell's two modality embeddings, so it is not
+    # computable from the joint latent alone -- a cell would be matched against
+    # itself. Taking them here costs two forward passes while the model is
+    # already in memory, instead of reloading it downstream.
+    #
+    # These encoders exist only because `fully_paired` is left at its default
+    # of False. It is a CONSTRUCTOR argument, not something inferred from the
+    # data: passing True would make the calls below raise even on paired input.
+    try:
+        z_expr = mvi.get_latent_representation(modality="expression")
+        z_acc = mvi.get_latent_representation(modality="accessibility")
+    except Exception as exc:
+        raise RuntimeError(
+            "Could not extract per-modality MultiVI latents, so FOSCTTM cannot "
+            "be scored for this run. This usually means the model was built "
+            f"with fully_paired=True. Underlying error: {exc}"
+        ) from exc
+
+    if z_expr.shape[0] != mdata.n_obs or z_acc.shape[0] != mdata.n_obs:
+        raise RuntimeError(
+            f"Per-modality latents have {z_expr.shape[0]}/{z_acc.shape[0]} rows "
+            f"for a {mdata.n_obs}-cell object; row correspondence is required "
+            "for FOSCTTM and cannot be assumed"
+        )
+    mdata.obsm["X_MultiVI_expr"] = z_expr
+    mdata.obsm["X_MultiVI_acc"] = z_acc
+
     # Normalized expression for RNA modality
     expr = mvi.get_normalized_expression(return_numpy=True)
     if expr.shape[0] != mdata.mod["rna"].n_obs:

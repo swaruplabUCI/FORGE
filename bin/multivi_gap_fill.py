@@ -634,6 +634,17 @@ def main():
     print("\nComputing latent representation and imputations...")
     expanded.obsm["X_MultiVI"] = mvi.get_latent_representation(modality="joint")
 
+    # Per-modality latents, carried onto the expanded object so FOSCTTM is
+    # scorable downstream. `expanded` is built fresh here, so latents attached
+    # upstream in run_multivi_integration.py do NOT survive into it -- they have
+    # to be taken again from this model. Only `modality == "paired"` cells are
+    # ever scored; for gap-filled cells one side is model output, not a
+    # measurement, so scoring them would measure the model against itself.
+    expanded.obsm["X_MultiVI_expr"] = mvi.get_latent_representation(
+        modality="expression")
+    expanded.obsm["X_MultiVI_acc"] = mvi.get_latent_representation(
+        modality="accessibility")
+
     # Imputed values for ALL cells
     expr_imputed = mvi.get_normalized_expression(return_numpy=True)
     acc_imputed = mvi.get_normalized_accessibility(return_numpy=True)

@@ -168,6 +168,22 @@ def main():
         ('cell_type_marker', 'marker'),
     ]
 
+    # Per-modality columns FORGE ALREADY COMPUTES upstream and used to discard
+    # at the join. Carrying them costs nothing -- no clustering is recomputed --
+    # and makes the joint object answerable per modality: which RNA cluster and
+    # which ATAC cluster a cell came from, and how confident its label was.
+    # Ordered most- to least-specific; the first present wins.
+    _CONF_CANDIDATES = (
+        'celltypist_confidence', 'scanvi_confidence', 'prediction_confidence',
+    )
+    _LEIDEN_RNA_CANDIDATES = (
+        'leiden_scanvi_0_5', 'leiden_0.5', 'leiden_scanvi_5_0', 'leiden_5.0',
+        'leiden',
+    )
+    _LEIDEN_ATAC_CANDIDATES = (
+        'leiden_0_5', 'leiden_1_0', 'leiden_2_0', 'leiden',
+    )
+
     def _resolve_ct_source(obs, declared):
         """Provenance for a chosen cell-type column.
 
@@ -188,7 +204,21 @@ def main():
     # h5ad's obs_names using the `batch`/`sample` column to strip the concat
     # suffix. Falls back to (None, stripped_bc) for sample-agnostic matches.
     scanvi_predictions = {}
+    scanvi_extras = {}
     scanvi_source = None
+    rna_conf_col = None
+    rna_leiden_col = None
+
+    def _first_present(obs, candidates):
+        """First candidate column present with more than one distinct value.
+
+        A column that is constant carries no information and is almost always a
+        placeholder, so it is treated as absent rather than persisted.
+        """
+        for c in candidates:
+            if c in obs.columns and obs[c].dropna().nunique() > 1:
+                return c
+        return None
 
     def _strip_gem(bc):
         return re.sub(r'-\d+$', '', str(bc))
@@ -217,8 +247,25 @@ def main():
                     if sample_col is not None else [''] * scanvi_adata.n_obs
                 )
                 preds_series = scanvi_adata.obs[pred_col].astype(object).values
-                for obs_name, sample, pred in zip(
-                    scanvi_adata.obs_names, samples_series, preds_series
+
+                # Per-cell label confidence and the RNA-side Leiden clustering,
+                # both already present on this object. Absent columns yield None
+                # and the corresponding obs column is simply not written.
+                rna_conf_col = _first_present(scanvi_adata.obs, _CONF_CANDIDATES)
+                rna_leiden_col = _first_present(
+                    scanvi_adata.obs, _LEIDEN_RNA_CANDIDATES)
+                conf_series = (
+                    pd.to_numeric(scanvi_adata.obs[rna_conf_col], errors='coerce').values
+                    if rna_conf_col else [np.nan] * scanvi_adata.n_obs
+                )
+                leiden_series = (
+                    scanvi_adata.obs[rna_leiden_col].astype(object).values
+                    if rna_leiden_col else [np.nan] * scanvi_adata.n_obs
+                )
+
+                for obs_name, sample, pred, conf, leid in zip(
+                    scanvi_adata.obs_names, samples_series, preds_series,
+                    conf_series, leiden_series
                 ):
                     obs_name = str(obs_name)
                     # scanpy.concat(index_unique='-') appends "-{batch}" to each barcode
@@ -228,13 +275,20 @@ def main():
                         raw = obs_name
                     stripped = _strip_gem(raw)
                     scanvi_predictions[(str(sample), stripped)] = pred
+                    scanvi_extras[(str(sample), stripped)] = (conf, leid)
                     # Sample-agnostic fallback for single-sample/untagged inputs
                     scanvi_predictions[('', stripped)] = pred
+                    scanvi_extras[('', stripped)] = (conf, leid)
                 n_unique = len({p for p in preds_series if not pd.isna(p)})
                 log_message(
                     f"✓ Loaded predictions from '{pred_col}' (source={scanvi_source}) "
                     f"for {scanvi_adata.n_obs} cells, {n_unique} unique cell types; "
                     f"sample_col='{sample_col}'",
+                    LOG_FILE,
+                )
+                log_message(
+                    f"  label confidence: {rna_conf_col or 'NOT FOUND'}; "
+                    f"RNA Leiden: {rna_leiden_col or 'NOT FOUND'}",
                     LOG_FILE,
                 )
             else:
@@ -366,6 +420,22 @@ def main():
                     f"  RNA cell_type lookup matched {n_matched}/{len(common_barcodes)} barcodes",
                     LOG_FILE,
                 )
+
+                # Same lookup, same keys: carry the upstream per-cell label
+                # confidence and RNA Leiden assignment onto the joint object.
+                if scanvi_extras:
+                    extras = [
+                        scanvi_extras.get((sid, bc),
+                            scanvi_extras.get(('', bc), (np.nan, np.nan)))
+                        for bc in common_barcodes
+                    ]
+                    if rna_conf_col:
+                        rna_sub.obs['label_confidence'] = [e[0] for e in extras]
+                        rna_sub.obs['label_confidence_source'] = rna_conf_col
+                    if rna_leiden_col:
+                        rna_sub.obs['leiden_rna'] = pd.Categorical(
+                            [None if pd.isna(e[1]) else str(e[1]) for e in extras])
+                        rna_sub.obs['leiden_rna_source'] = rna_leiden_col
             
             # Make barcodes globally unique across samples
             new_barcodes = [f"{sample_id}:{bc}" for bc in common_barcodes]
@@ -379,12 +449,40 @@ def main():
             
             mudata_list.append(mdata)
             
-            retention = len(common_barcodes) / min(rna_adata.n_obs, atac_adata.n_obs)
+            # QC-ATTRITION COUNTS. `rna_adata`/`atac_adata` were REASSIGNED to the
+            # intersection above, so reading n_obs off them reported the paired
+            # count for both modalities and made retention_rate identically 1.0 --
+            # the attrition was structurally invisible. `rna_raw`/`atac_raw` are
+            # the pre-intersection barcode lists captured before that reassignment.
+            rna_pass = len(rna_raw)
+            atac_pass = len(atac_raw)
+            paired = len(common_barcodes)
+            rna_only = rna_pass - paired
+            atac_only = atac_pass - paired
+
+            # Assert rather than derive. The one-off reconstruction DEFINED
+            # rna_only := rna_pass - paired, which makes the invariant a
+            # tautology; here paired comes from an independent set intersection,
+            # so the identity is a real check on the join.
+            assert paired <= rna_pass and paired <= atac_pass, (
+                f"{sample_id}: paired ({paired:,}) exceeds a modality's passing "
+                f"count (rna {rna_pass:,}, atac {atac_pass:,}) -- the join "
+                f"produced cells absent from an input"
+            )
+
+            retention = paired / min(rna_pass, atac_pass) if min(rna_pass, atac_pass) else 0.0
             sample_stats.append({
                 'sample_id': sample_id,
-                'n_rna': rna_adata.n_obs,
-                'n_atac': atac_adata.n_obs,
-                'n_multiome': len(common_barcodes),
+                'rna_pass': rna_pass,
+                'atac_pass': atac_pass,
+                'paired': paired,
+                'rna_only': rna_only,
+                'atac_only': atac_only,
+                # Retained under their old names so existing consumers keep
+                # working, but now carrying the PRE-intersection counts.
+                'n_rna': rna_pass,
+                'n_atac': atac_pass,
+                'n_multiome': paired,
                 'retention_rate': retention
             })
             
@@ -566,9 +664,20 @@ def main():
                 )
                 annot_preds = atac_annot_obs[atac_ct_col].astype(object).values
 
+                # ATAC-side Leiden, already computed upstream (peak_matrix carries
+                # leiden_0_5 / leiden_1_0 / leiden_2_0). Same keying as the labels.
+                atac_leiden_col = _first_present(
+                    atac_annot_obs, _LEIDEN_ATAC_CANDIDATES)
+                annot_leiden_series = (
+                    atac_annot_obs[atac_leiden_col].astype(object).values
+                    if atac_leiden_col else [np.nan] * atac_annot.n_obs
+                )
+                annot_leiden = {}  # (sample, stripped_bc) -> leiden
+
                 annot_lookup = {}  # (sample, stripped_bc) -> label
-                for obs_name, sample, label in zip(
-                    atac_annot.obs_names, annot_samples, annot_preds
+                for obs_name, sample, label, leid in zip(
+                    atac_annot.obs_names, annot_samples, annot_preds,
+                    annot_leiden_series
                 ):
                     obs_name = str(obs_name)
                     # Handle "sample:raw-GEM" vs "raw-GEM-sample" vs "raw-GEM"
@@ -583,12 +692,15 @@ def main():
                     stripped = _strip_gem(bc_core)
                     annot_lookup[(str(sample), stripped)] = label
                     annot_lookup[('', stripped)] = label
+                    annot_leiden[(str(sample), stripped)] = leid
+                    annot_leiden[('', stripped)] = leid
 
                 atac_mod = combined_mdata.mod['atac']
                 # Recover per-cell sample id from the MuData (atac mod was populated
                 # with sample_id in the per-sample loop via combined_mdata.obs['sample_id'])
                 atac_samples = combined_mdata.obs.loc[atac_mod.obs_names, 'sample_id'].astype(str).values
                 atac_cell_types = []
+                atac_leiden_vals = []
                 n_matched = 0
                 for bc, sid in zip(atac_mod.obs_names, atac_samples):
                     bc = str(bc)
@@ -601,10 +713,32 @@ def main():
                         atac_cell_types.append(str(lbl))
                     else:
                         atac_cell_types.append(np.nan)
+                    leid = annot_leiden.get((sid, stripped),
+                                            annot_leiden.get(('', stripped)))
+                    atac_leiden_vals.append(
+                        None if leid is None or pd.isna(leid) else str(leid))
 
                 atac_mod.obs['cell_type'] = atac_cell_types
                 atac_mod.obs['cell_type_source'] = 'scatanno'
                 combined_mdata.obs['atac_cell_type'] = atac_cell_types
+
+                if atac_leiden_col:
+                    atac_mod.obs['leiden_atac'] = pd.Categorical(atac_leiden_vals)
+                    atac_mod.obs['leiden_atac_source'] = atac_leiden_col
+                    n_leid = sum(1 for v in atac_leiden_vals if v is not None)
+                    log_message(
+                        f"  Transferred '{atac_leiden_col}' → atac:leiden_atac for "
+                        f"{n_leid}/{len(atac_leiden_vals)} cells",
+                        LOG_FILE,
+                    )
+                else:
+                    log_message(
+                        "  No ATAC Leiden column found on the annotation object; "
+                        "leiden_atac not written. Tried: "
+                        + ", ".join(_LEIDEN_ATAC_CANDIDATES),
+                        LOG_FILE,
+                        "WARN",
+                    )
                 n_uniq = len({ct for ct in atac_cell_types if not pd.isna(ct)})
                 log_message(
                     f"  Transferred '{atac_ct_col}' → atac:cell_type for "
@@ -723,6 +857,43 @@ def main():
     with open(stats_json_file, 'w') as f:
         json.dump(stats_json, f, indent=2)
     log_message(f" Saved statistics JSON: {stats_json_file}", LOG_FILE)
+
+    # ------------------------------------------------------------------
+    # qc_counts_<sample>.json -- the QC-attrition schema, emitted natively.
+    #
+    # Previously reconstructed post hoc by globbing the results tree
+    # (oneOff/20260602/02_qc_capture_rate.py). `paired` is the headline: the
+    # cells that actually reach multiome integration. Reading atac_pass as the
+    # run's retention is the specific misreading this file exists to prevent.
+    #
+    # `rna_input` / `atac_input` (the funnel TOPS, pre-QC) are not visible from
+    # this process -- they live in the CellBender and ATAC-initial-QC stages,
+    # which already publish their own summary JSONs. They are deliberately
+    # omitted here rather than plumbed through, and the renderer treats a
+    # missing input key as "leg not drawn".
+    # ------------------------------------------------------------------
+    for s in sample_stats:
+        qc_counts = {
+            'rna_pass':   int(s['rna_pass']),
+            'atac_pass':  int(s['atac_pass']),
+            'paired':     int(s['paired']),
+            'rna_only':   int(s['rna_only']),
+            'atac_only':  int(s['atac_only']),
+            'retention_rate': float(s['retention_rate']),
+            '_note': ('rna_input/atac_input are emitted by the upstream QC '
+                      'stages (cellbender/, atac/initial_qc/); join on sample_id'),
+        }
+        assert qc_counts['rna_pass'] == qc_counts['paired'] + qc_counts['rna_only']
+        assert qc_counts['atac_pass'] == qc_counts['paired'] + qc_counts['atac_only']
+        qc_file = OUTPUT_DIR / f"qc_counts_{s['sample_id']}.json"
+        with open(qc_file, 'w') as f:
+            json.dump(qc_counts, f, indent=2)
+        log_message(
+            f" Saved QC counts: {qc_file.name} "
+            f"(rna_pass {qc_counts['rna_pass']:,} | atac_pass {qc_counts['atac_pass']:,} "
+            f"| PAIRED {qc_counts['paired']:,})",
+            LOG_FILE,
+        )
     
     # Save integration summary
     summary = {

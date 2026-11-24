@@ -628,6 +628,74 @@ def check_celltype_consistency(gap_mdata, cell_type_key, atac_ct_key, output_dir
 # Main
 # ---------------------------------------------------------------------------
 
+def compute_foscttm(mdata, max_cells=5000, seed=0):
+    """FOSCTTM on the paired cells: Fraction Of Samples Closer Than the True Match.
+
+    Lower is better; 0 means every cell's two modality embeddings are mutual
+    nearest neighbours. Scored ONLY on `modality == "paired"` cells, because the
+    metric needs a cell to have both of its real modality embeddings -- a
+    gap-filled cell's missing side is model output, and scoring it would be
+    measuring the model against itself.
+
+    This mirrors `scglue.metrics.foscttm` exactly (verified numerically against
+    scGLUE 0.5.2). It is reimplemented rather than imported because scGLUE is not
+    in the pipeline container and pins numpy<1.22 against the container's 2.x.
+    `bin/foscttm.py` remains the scorer for the cross-tool benchmark, where
+    using the comparator's published implementation is the point.
+
+    Cost is O(N^2) in memory and time, so N is capped and subsampled with a
+    fixed seed; the N actually used is reported so a reader can place the 1/N
+    resolution floor.
+    """
+    for key in ("X_MultiVI_expr", "X_MultiVI_acc"):
+        if key not in mdata.obsm:
+            return {
+                "foscttm": None,
+                "foscttm_reason": (
+                    f"'{key}' absent from obsm -- this object predates the "
+                    "per-modality latent persistence in run_multivi_integration.py"
+                ),
+            }
+
+    paired = np.asarray(mdata.obs["modality"]) == "paired"
+    n_paired = int(paired.sum())
+    if n_paired < 2:
+        return {"foscttm": None,
+                "foscttm_reason": f"only {n_paired} paired cell(s); FOSCTTM undefined"}
+
+    idx = np.where(paired)[0]
+    subsampled = n_paired > max_cells
+    if subsampled:
+        idx = np.random.RandomState(seed).choice(idx, max_cells, replace=False)
+        idx.sort()
+
+    x = np.asarray(mdata.obsm["X_MultiVI_expr"][idx], dtype=np.float64)
+    y = np.asarray(mdata.obsm["X_MultiVI_acc"][idx], dtype=np.float64)
+    if not (np.isfinite(x).all() and np.isfinite(y).all()):
+        return {"foscttm": None,
+                "foscttm_reason": "non-finite values in the per-modality latents"}
+
+    from scipy.spatial import distance_matrix
+    d = distance_matrix(x, y)
+    diag = np.diag(d)
+    # Row-wise: how many ATAC cells sit closer to this RNA cell than its twin.
+    foscttm_x = (d < np.expand_dims(diag, axis=1)).mean(axis=1)
+    # Column-wise: the same question in the other direction.
+    foscttm_y = (d < np.expand_dims(diag, axis=0)).mean(axis=0)
+
+    n = len(idx)
+    return {
+        "foscttm": float((foscttm_x.mean() + foscttm_y.mean()) / 2),
+        "foscttm_rna_to_atac": float(foscttm_x.mean()),
+        "foscttm_atac_to_rna": float(foscttm_y.mean()),
+        "foscttm_n_cells": int(n),
+        "foscttm_n_paired_total": n_paired,
+        "foscttm_subsampled": bool(subsampled),
+        "foscttm_seed": int(seed) if subsampled else None,
+        "foscttm_resolution_floor": float(1.0 / n),
+    }
+
+
 def main():
     args = parse_args()
     os.makedirs(args.output_dir, exist_ok=True)
@@ -678,6 +746,17 @@ def main():
         gap_mdata, args.cell_type_key, args.atac_cell_type_key, args.output_dir
     )
 
+    # 5. FOSCTTM -- integration quality as a routine per-run number
+    foscttm = compute_foscttm(gap_mdata)
+    if foscttm.get("foscttm") is not None:
+        print(f"  FOSCTTM {foscttm['foscttm']:.4f} "
+              f"(RNA->ATAC {foscttm['foscttm_rna_to_atac']:.4f}, "
+              f"ATAC->RNA {foscttm['foscttm_atac_to_rna']:.4f}) "
+              f"on N={foscttm['foscttm_n_cells']:,}, "
+              f"floor {foscttm['foscttm_resolution_floor']:.2e}")
+    else:
+        print(f"  FOSCTTM not scored: {foscttm.get('foscttm_reason')}")
+
     # Summary
     summary = {
         "n_paired": int(n_paired),
@@ -686,6 +765,7 @@ def main():
         "nn_concordance_median": float(nn_df["nn_concordance"].median()) if nn_df is not None else None,
         "celltype_agreement": float(ct_df["agree"].mean()) if ct_df is not None else None,
     }
+    summary.update(foscttm)
     with open(os.path.join(args.output_dir, "validation_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
 
