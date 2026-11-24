@@ -188,9 +188,36 @@ def plot_modality_integration(mdata, output_dir, cell_type_key="cell_type"):
         print(f"Saved: umap_atac_celltype.pdf")
 
 
-def evaluate_imputation(mdata, mvi_model, output_dir):
-    """Evaluate cross-modal imputation quality"""
-    print("Evaluating cross-modal imputation...")
+def evaluate_imputation(mdata, mvi_model, output_dir, seed=0):
+    """
+    Per-gene SELF-RECONSTRUCTION diagnostic on PAIRED cells.
+
+    Despite the name, this is NOT cross-modal imputation accuracy. It scores
+    `paired_mask` cells -- cells whose expression the model observed -- so
+    `mean_gene_correlation` / `median_gene_correlation` are a reconstruction
+    CEILING, not an imputation score. Held-out imputation accuracy comes from
+    `multivi_masking_sweep.py`, which removes a modality and scores only the
+    cells it was removed from.
+
+    The statistic here is deliberately different from the masking sweep's, and
+    the two must not be quoted as one number:
+
+        here            per-GENE Pearson r across cells, 100 sampled genes
+        masking sweep   per-CELL Spearman rho across all genes, held-out cells
+
+    Per-gene Pearson across cells is a common convention in the imputation
+    literature, but for a gene that is zero in most cells it is driven by the
+    few non-zero cells, so read it alongside the zero fraction. Within a cell
+    (the sweep's unit) Pearson would be wrong outright: observed counts and
+    MultiVI's normalized expression are on different scales, so the value would
+    move with the normalization choice, which is why the sweep uses Spearman.
+
+    `seed` makes the 100-gene draw reproducible. It was previously an unseeded
+    `np.random.choice`, so the reported correlation changed between runs on
+    identical inputs.
+    """
+    print("Evaluating per-gene self-reconstruction on paired cells "
+          "(NOT held-out imputation)...")
 
     metrics = {}
 
@@ -208,9 +235,12 @@ def evaluate_imputation(mdata, mvi_model, output_dir):
         if paired_mask.sum() > 0:
             print(f"Found {paired_mask.sum()} paired cells for validation...")
 
-            # Sample genes and peaks for correlation analysis
+            # Sample genes and peaks for correlation analysis. Seeded: an
+            # unseeded draw made this metric irreproducible run-to-run.
             n_features = min(100, mdata.mod["rna"].n_vars)
-            gene_indices = np.random.choice(mdata.mod["rna"].n_vars, n_features, replace=False)
+            gene_indices = np.random.RandomState(seed).choice(
+                mdata.mod["rna"].n_vars, n_features, replace=False
+            )
 
             correlations = []
             for idx in gene_indices:
@@ -222,6 +252,14 @@ def evaluate_imputation(mdata, mvi_model, output_dir):
 
             metrics["mean_gene_correlation"] = np.mean(correlations)
             metrics["median_gene_correlation"] = np.median(correlations)
+            # Carry the definition with the number. Existing keys are left
+            # untouched so nothing downstream breaks; these say what they mean
+            # so the value cannot be mistaken for an imputation score.
+            metrics["correlation_statistic"] = "pearson"
+            metrics["correlation_unit"] = "per_gene_across_cells"
+            metrics["correlation_cells"] = "paired_only_not_held_out"
+            metrics["correlation_n_genes_sampled"] = int(len(correlations))
+            metrics["correlation_gene_sample_seed"] = int(seed)
 
             # Create correlation scatter plot for top variable genes
             fig, axes = plt.subplots(2, 2, figsize=(10, 10))
