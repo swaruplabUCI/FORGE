@@ -66,10 +66,31 @@ def main():
 
     # Register MuData with MultiVI using setup_mudata
     # rna_layer / atac_layer None => use .X for those modalities as count data
+    # READ RAW COUNTS, NOT .X. BUILD_MUDATA log1p-normalises .X for BOTH
+    # modalities and stows the raw counts in .layers['counts']
+    # (bin/build_mudata_batched.py:817-831). MultiVI's likelihood is ZINB for
+    # expression and Bernoulli-style for accessibility, both of which are defined
+    # on counts -- so reading .X fitted a count model to continuous values.
+    #
+    # This was not a silent theoretical concern: scvi logged
+    #   _multivae.py:906 UserWarning: The value argument must be within the
+    #   support of the distribution
+    # on EVERY epoch of every run, because log1p values are not in the support of
+    # a negative binomial. Passing the layer explicitly is the fix; the previous
+    # `None` meant ".X", and the comment that once sat here claiming .X held
+    # "count data" was simply wrong about what BUILD_MUDATA produces.
+    for _m, _k in (("rna", "counts"), ("atac", "counts")):
+        if _k not in mdata.mod[_m].layers:
+            raise ValueError(
+                f"modality '{_m}' has no '{_k}' layer, so MultiVI cannot be given "
+                "count data. BUILD_MUDATA stores raw counts there; an object "
+                "built another way must do the same before reaching MultiVI."
+            )
+
     MULTIVI.setup_mudata(
         mdata,
-        rna_layer=None,
-        atac_layer=None,
+        rna_layer="counts",
+        atac_layer="counts",
         protein_layer=None,
         batch_key=args.batch_key,
         size_factor_key=None,
