@@ -119,7 +119,17 @@ def load_matrix(path, obsm_key=None, barcodes_path=None):
         import pandas as pd
         sep = "," if suf == ".csv" else "\t"
         df = pd.read_csv(path, sep=sep, index_col=0)
-        arr = df.to_numpy(dtype=float)
+        # An embedding table may ship metadata columns beside the coordinates --
+        # the MAESTRO arm writes `tech` and `base_barcode` next to the PCs. Keep
+        # only the numeric columns, and SAY which were dropped: silently coercing
+        # would be the kind of quiet wrong answer this scorer exists to avoid.
+        num = df.select_dtypes(include=[np.number])
+        dropped = [c for c in df.columns if c not in num.columns]
+        if dropped:
+            print(f"  {path.name}: ignoring non-numeric column(s) {dropped}")
+        if num.shape[1] == 0:
+            raise SystemExit(f"{path}: no numeric columns to use as an embedding")
+        arr = num.to_numpy(dtype=float)
         bcs = np.asarray(df.index).astype(str)
     else:
         raise SystemExit(f"Unsupported embedding format: {path}")
@@ -281,6 +291,13 @@ def main():
     g2.add_argument("--barcodes-rna")
     g2.add_argument("--embedding-atac")
     g2.add_argument("--barcodes-atac")
+    # Two keys, one file: the PAIRED condition needs a cell's two per-modality
+    # embeddings (X_MultiVI_expr / X_MultiVI_acc), which live in the same object.
+    # With only a shared --obsm-key that case is inexpressible.
+    g2.add_argument("--obsm-key-rna", help="obsm key for --embedding-rna; "
+                                           "defaults to --obsm-key")
+    g2.add_argument("--obsm-key-atac", help="obsm key for --embedding-atac; "
+                                            "defaults to --obsm-key")
 
     g3 = p.add_argument_group("twin identification (combined input)")
     g3.add_argument("--rna-pattern", default=r"^(.*)_rna_only$",
@@ -297,6 +314,13 @@ def main():
     g4.add_argument("--n", type=int, help="common N; default = all evaluable pairs")
     g4.add_argument("--seeds", type=int, default=5)
     g4.add_argument("--seed-base", type=int, default=0)
+    g4.add_argument("--canonicalize-bases", action="store_true",
+                    help="reduce base barcodes to the bare 10x form (drop a "
+                         "'<sample>:' prefix and a '-<n>' GEM suffix) before "
+                         "restricting/scoring. REQUIRED to score several arms on "
+                         "one shared --common-cells list: the arms spell the same "
+                         "cell differently (FORGE '10k_PBMC:AAAC...', comparators "
+                         "'AAAC...-1'). Opt-in, so existing callers are unaffected.")
     g4.add_argument("--common-cells",
                     help="file of base barcodes defining the cross-arm common cell "
                          "set (the intersection). STRONGLY recommended.")
@@ -324,8 +348,10 @@ def main():
         x, y, bases, diag = split_twins(arr, bcs, args.rna_pattern, args.atac_pattern,
                                         tech_map, args.strip_regex)
     elif args.embedding_rna and args.embedding_atac:
-        xr, br = load_matrix(args.embedding_rna, args.obsm_key, args.barcodes_rna)
-        xa, ba = load_matrix(args.embedding_atac, args.obsm_key, args.barcodes_atac)
+        xr, br = load_matrix(args.embedding_rna,
+                             args.obsm_key_rna or args.obsm_key, args.barcodes_rna)
+        xa, ba = load_matrix(args.embedding_atac,
+                             args.obsm_key_atac or args.obsm_key, args.barcodes_atac)
         x, y, bases, diag = align_separate(xr, br, xa, ba)
     else:
         raise SystemExit("Provide --embedding, or both --embedding-rna and "
@@ -335,9 +361,30 @@ def main():
         raise SystemExit(f"Embedding dims differ: RNA {x.shape[1]} vs ATAC {y.shape[1]} "
                          "-- FOSCTTM needs one shared space")
 
+    if args.canonicalize_bases:
+        canon = lambda b: re.sub(r"-\d+$", "", re.sub(r"^[^:]+:", "", str(b)))
+        new_bases = np.asarray([canon(b) for b in bases])
+        if len(set(new_bases)) != len(set(bases)):
+            raise SystemExit(
+                f"REFUSING: canonicalising base barcodes collapsed "
+                f"{len(set(bases)):,} distinct cells into {len(set(new_bases)):,}. "
+                "The stripped text carries real identity here (e.g. more than one "
+                "sample), so scoring would silently merge different cells.")
+        print(f"  canonicalised bases: {bases[0]!r} -> {new_bases[0]!r}")
+        bases = new_bases
+
     restrict = None
     if args.common_cells:
         restrict = {l.strip() for l in open(args.common_cells) if l.strip()}
+        overlap = len(set(bases) & restrict)
+        if overlap == 0:
+            raise SystemExit(
+                f"REFUSING: --common-cells shares NO barcode with this arm's "
+                f"{len(set(bases)):,} bases (e.g. {list(bases[:2])} vs "
+                f"{sorted(restrict)[:2]}). Restricting would drop every cell. "
+                "This is almost always a barcode-spelling mismatch -- try "
+                "--canonicalize-bases.")
+        print(f"  common-cells overlap: {overlap:,} / {len(restrict):,} requested")
 
     records, n_scored, n_avail, n_nonfinite = score(
         x, y, bases, args.n, args.seeds, args.seed_base, metric, restrict)
