@@ -104,17 +104,29 @@ def load_matrix(path, obsm_key=None, barcodes_path=None):
     elif suf in (".h5ad", ".h5mu"):
         if obsm_key is None:
             raise SystemExit(f"--obsm-key is required for {suf} input")
-        if suf == ".h5ad":
-            import anndata as ad
-            a = ad.read_h5ad(path)
-        else:
-            import mudata as md
-            a = md.read_h5mu(path)
-        if obsm_key not in a.obsm:
-            raise SystemExit(f"obsm key '{obsm_key}' not in {path}; "
-                             f"available: {list(a.obsm.keys())}")
-        arr = np.asarray(a.obsm[obsm_key])
-        bcs = np.asarray(a.obs_names).astype(str)
+        # READ obsm DIRECTLY WITH h5py -- never load the whole object.
+        #
+        # anndata.read_h5ad / mudata.read_h5mu materialise every layer. FORGE's
+        # MultiVI output carries `multivi_accessibility` at 13,288 x 606,219
+        # float32 = 32.2 GB DENSE, so a full read is OOM-killed: the process dies
+        # with no traceback, and a caller that swallows the exit code records the
+        # arm as simply unscored. That is exactly what happened to forge-multivi
+        # on 2026-11-25. The embedding itself is (13,288 x 20).
+        import h5py
+        with h5py.File(path, "r") as f:
+            if "obsm" not in f or obsm_key not in f["obsm"]:
+                avail = list(f["obsm"].keys()) if "obsm" in f else []
+                raise SystemExit(f"obsm key '{obsm_key}' not in {path}; "
+                                 f"available: {avail}")
+            arr = np.asarray(f["obsm"][obsm_key][:])
+            obs = f["obs"]
+            idx_key = obs.attrs.get("_index", "_index")
+            if isinstance(idx_key, bytes):
+                idx_key = idx_key.decode()
+            if idx_key not in obs:
+                raise SystemExit(f"{path}: no obs index dataset '{idx_key}'")
+            bcs = np.array([x.decode() if isinstance(x, bytes) else str(x)
+                            for x in obs[idx_key][:]])
     elif suf in (".tsv", ".txt", ".csv"):
         import pandas as pd
         sep = "," if suf == ".csv" else "\t"
