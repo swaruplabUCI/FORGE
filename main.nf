@@ -109,6 +109,7 @@ include { CICERO_MATCH_PLAN         } from './modules/cicero/cicero_per_ct'
 include { CICERO_TRIPLETS_PER_CT    } from './modules/cicero/cicero_per_ct'
 include { CICERO_TRIPLETS_CELLMATCH_PER_CT } from './modules/cicero/cicero_per_ct'
 include { CICERO_DEPTH_TARGETS_PER_CT } from './modules/cicero/cicero_per_ct'
+include { CICERO_SHARED_DP_PER_CT   } from './modules/cicero/cicero_per_ct'
 include { CICERO_ESTIMATE_DP_PER_CT } from './modules/cicero/cicero_per_ct'
 include { CICERO_FULL_CHROM_PER_CT  } from './modules/cicero/cicero_per_ct'
 include { CICERO_JOIN_PER_CT        } from './modules/cicero/cicero_per_ct'
@@ -4195,9 +4196,53 @@ workflow {
         def cicero_chroms_per_ct = (params.species == 'mouse' ? (1..19) : (1..22))
                                        .collect { "chr${it}" } + ['chrX', 'chrY', 'chrM']
 
-        def per_ct_chrom_in = CICERO_ESTIMATE_DP_PER_CT.out.all_out
+        // Matched cell types share ONE distance parameter across their arms;
+        // unmatched ones keep their own per-arm estimate. See
+        // CICERO_SHARED_DP_PER_CT for why.
+        def dp_with_n = CICERO_ESTIMATE_DP_PER_CT.out.all_out
+            .join(plan_rows, by: [0, 1])   // + n_target
+
+        def dp_per_arm
+        if (match_cells) {
+            def dp_matched   = dp_with_n.filter { it[6] as Integer >  0 }
+            def dp_unmatched = dp_with_n.filter { it[6] as Integer == 0 }
+
+            def shared_in = dp_matched
+                .map { ct, cond, dp, cds, gene_ann, ordered_cds, n -> tuple(ct, cond, dp) }
+                .groupTuple(by: 0)
+                .filter { ct, conds, dps ->
+                    if (conds.size() < 2) {
+                        log.warn "cicero_per_ct: '${ct}' has ${conds.size()} arm(s); " +
+                                 "keeping its own distance parameter."
+                        return false
+                    }
+                    return true
+                }
+
+            CICERO_SHARED_DP_PER_CT(shared_in)
+
+            // combine(by:0), not join: the one shared value pairs with BOTH arms.
+            def matched_arms = dp_matched
+                .map { ct, cond, dp, cds, gene_ann, ordered_cds, n ->
+                    tuple(ct, cond, cds, gene_ann)
+                }
+                .combine(CICERO_SHARED_DP_PER_CT.out.dp, by: 0)
+
+            def unmatched_arms = dp_unmatched
+                .map { ct, cond, dp, cds, gene_ann, ordered_cds, n ->
+                    tuple(ct, cond, cds, gene_ann, dp)
+                }
+
+            dp_per_arm = matched_arms.mix(unmatched_arms)
+        } else {
+            dp_per_arm = dp_with_n.map { ct, cond, dp, cds, gene_ann, ordered_cds, n ->
+                tuple(ct, cond, cds, gene_ann, dp)
+            }
+        }
+
+        def per_ct_chrom_in = dp_per_arm
             .combine(Channel.fromList(cicero_chroms_per_ct))
-            .map { ct, cond, dp, cds, gene_ann, ordered_cds, chrom ->
+            .map { ct, cond, cds, gene_ann, dp, chrom ->
                 tuple(ct, cond, chrom, cds, gene_ann, dp)
             }
 

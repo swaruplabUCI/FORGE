@@ -232,6 +232,49 @@ process CICERO_ESTIMATE_DP_PER_CT {
 
 
 // ---------------------------------------------------------------------------
+// Phase 2a' — One distance parameter per MATCHED cell type (opt-in)
+//
+// estimate_distance_parameter() samples windows unseeded, so each arm draws its
+// own value; on matched arms that re-introduces an arm-level asymmetry made
+// purely of sampling noise, landing on the readout matching exists to clean up.
+// Measured on Immune: WT/TG dp ratio 1.144 vs 1.008 across two runs over
+// byte-identical triplets, moving tg_gain_fraction 0.4413 -> 0.4177.
+//
+// Only matched cell types take this path; unmatched ones keep their own per-arm
+// estimate, since nothing has equalised their arms.
+// ---------------------------------------------------------------------------
+
+process CICERO_SHARED_DP_PER_CT {
+    tag { "${cell_type.replaceAll(' ', '_')}" }
+    label 'process_small'
+    errorStrategy 'terminate'
+    publishDir "${params.outdir}/cicero/per_ct", mode: 'copy', pattern: "shared_distance_parameter_*.tsv"
+
+    input:
+    // Every arm's file is called distance_parameter.txt, so they must be staged
+    // into separate directories or they collide.
+    tuple val(cell_type), val(conditions),
+          path(dp_files, stageAs: 'arm_*/distance_parameter.txt')
+
+    output:
+    tuple val(cell_type), path("distance_parameter_shared.txt"), emit: dp
+    path "shared_distance_parameter_*.tsv",                      emit: summary
+
+    script:
+    def ct_safe = cell_type.replaceAll(/\s+/, '_').replaceAll('/', '-')
+    def labels  = conditions.join(',')
+    """
+    cicero_shared_dp.py \\
+        --cell-type "${cell_type}" \\
+        --labels    "${labels}" \\
+        --dp-files  ${dp_files} \\
+        --out       "distance_parameter_shared.txt" \\
+        --summary   "shared_distance_parameter_${ct_safe}.tsv"
+    """
+}
+
+
+// ---------------------------------------------------------------------------
 // Phase 2b — Per-chromosome Cicero model, fanned out across all chromosomes
 //            (one task per (cell_type, condition, chrom))
 // ---------------------------------------------------------------------------
