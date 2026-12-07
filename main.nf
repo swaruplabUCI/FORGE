@@ -105,7 +105,10 @@ include { DIFFERENTIAL_TF_ACCESSIBILITY } from './modules/chromvar/differential_
 include { CICERO_TRIPLETS_STRATIFIED } from './modules/cicero/cicero_stratified'
 include { CICERO_TRIPLETS_STRATIFIED as CICERO_TRIPLETS_STRATIFIED_TRT } from './modules/cicero/cicero_stratified'
 include { COMPARE_COACCESSIBILITY } from './modules/cicero/cicero_stratified'
+include { CICERO_MATCH_PLAN         } from './modules/cicero/cicero_per_ct'
 include { CICERO_TRIPLETS_PER_CT    } from './modules/cicero/cicero_per_ct'
+include { CICERO_TRIPLETS_CELLMATCH_PER_CT } from './modules/cicero/cicero_per_ct'
+include { CICERO_DEPTH_TARGETS_PER_CT } from './modules/cicero/cicero_per_ct'
 include { CICERO_ESTIMATE_DP_PER_CT } from './modules/cicero/cicero_per_ct'
 include { CICERO_FULL_CHROM_PER_CT  } from './modules/cicero/cicero_per_ct'
 include { CICERO_JOIN_PER_CT        } from './modules/cicero/cicero_per_ct'
@@ -4092,19 +4095,101 @@ workflow {
             csv_ch = BUILD_CT_ANNOTATION.out.csv
         }
 
-        def strata_ch = csv_ch
-            .splitCsv(header: true)
-            .map  { row -> tuple(row.cell_type_v2, row.condition) }
-            .filter { ct, cond -> ct != 'EXCLUDED' }
+        // Arm-size report and (opt-in) matching plan. This ALWAYS runs: a
+        // default run still has to tell the user how lopsided its strata are,
+        // because Cicero reports more links for the larger arm whether or not
+        // anyone asked about it. Only the downsampling is gated.
+        CICERO_MATCH_PLAN(csv_ch.first())
+
+        def match_cells = params.cicero_per_ct?.match_cell_counts == true
+        def match_depth = match_cells && params.cicero_per_ct?.match_depth == true
+        if (params.cicero_per_ct?.match_depth == true && !match_cells) {
+            log.warn "cicero_per_ct.match_depth = true but match_cell_counts = false; " +
+                     "depth matching requires equal arm sizes and has been DISABLED. " +
+                     "Set match_cell_counts = true to enable it."
+        }
+
+        // The plan carries one row per (cell_type, condition) — the same
+        // granularity as the old strata channel — plus n_target, which is 0
+        // when matching is off.
+        def plan_rows = CICERO_MATCH_PLAN.out.plan
+            .splitCsv(header: true, sep: '\t')
+            .map    { row -> tuple(row.cell_type, row.condition, row.n_target as Integer) }
+            .filter { ct, cond, n -> ct != 'EXCLUDED' }
             .unique()
 
-        CICERO_TRIPLETS_PER_CT(
-            ch_atac_peak_matrix.first(),
-            csv_ch.first(),
-            strata_ch
-        )
+        // n_target is 0 unless matching is on AND this cell type is on
+        // match_cell_types, so this one channel shape serves the default path
+        // and the matched path alike.
+        def pass1_in = plan_rows.map { ct, cond, n -> tuple(ct, cond, n, file('NO_FILE')) }
+
+        // Rank matching requires both arms at equal N, so only cell-matched
+        // strata can take the two-pass depth route. Cell types left off
+        // match_cell_types run single-pass at full cell counts.
+        def matched_rows   = plan_rows.filter { ct, cond, n -> n > 0 }
+        def unmatched_rows = plan_rows.filter { ct, cond, n -> n == 0 }
+                                      .map { ct, cond, n -> tuple(ct, cond, n, file('NO_FILE')) }
+
+        def per_ct_triplets
+        if (match_depth) {
+            // Rank matching needs both arms at once, so the two triplet passes
+            // straddle it: pass 1 (cell-matched) reports per-cell depths, those
+            // are rank-paired, pass 2 rebuilds the SAME cell subsample with a
+            // per-barcode fragment target. Same seed in both passes, so the cell
+            // draw is identical and depth is the only variable added.
+            // Pass 1 does not publish — its triplets are superseded by pass 2's,
+            // which carry the same filename.
+            CICERO_TRIPLETS_CELLMATCH_PER_CT(
+                ch_atac_peak_matrix.first(),
+                csv_ch.first(),
+                matched_rows.map { ct, cond, n -> tuple(ct, cond, n, file('NO_FILE')) }
+            )
+
+            def depth_pairs = CICERO_TRIPLETS_CELLMATCH_PER_CT.out.depths
+                .groupTuple(by: 0)
+                .filter { ct, conds, files ->
+                    if (conds.size() != 2) {
+                        log.warn "cicero_per_ct: depth matching needs exactly two " +
+                                 "condition arms; '${ct}' has ${conds.size()} — skipped."
+                        return false
+                    }
+                    return true
+                }
+
+            CICERO_DEPTH_TARGETS_PER_CT(depth_pairs)
+
+            def targets_ch = CICERO_DEPTH_TARGETS_PER_CT.out.targets
+                .flatMap { ct, files ->
+                    (files instanceof List ? files : [files]).collect { f ->
+                        // filename carries the condition; the glob order does not
+                        def cond = f.name.replaceAll(/^depth_targets_/, '')
+                                         .replaceAll(/\.tsv$/, '')
+                        tuple(ct, cond, f)
+                    }
+                }
+
+            // Depth-matched strata, plus any cell type that was never
+            // cell-matched and so never entered the two-pass route.
+            def pass2_in = matched_rows
+                .join(targets_ch, by: [0, 1])
+                .mix(unmatched_rows)
+
+            CICERO_TRIPLETS_PER_CT(
+                ch_atac_peak_matrix.first(),
+                csv_ch.first(),
+                pass2_in
+            )
+        } else {
+            CICERO_TRIPLETS_PER_CT(
+                ch_atac_peak_matrix.first(),
+                csv_ch.first(),
+                pass1_in
+            )
+        }
+        per_ct_triplets = CICERO_TRIPLETS_PER_CT.out.triplets
+
         // Phase 2a: estimate distance parameter per stratum
-        CICERO_ESTIMATE_DP_PER_CT(CICERO_TRIPLETS_PER_CT.out.triplets)
+        CICERO_ESTIMATE_DP_PER_CT(per_ct_triplets)
 
         // Phase 2b: fan-out by chromosome within each stratum
         def cicero_chroms_per_ct = (params.species == 'mouse' ? (1..19) : (1..22))
