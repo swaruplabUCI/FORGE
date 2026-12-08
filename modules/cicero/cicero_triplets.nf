@@ -4,7 +4,7 @@
 
 process CICERO_TRIPLETS {
     label 'process_medium'
-    errorStrategy 'ignore'
+    errorStrategy 'terminate'
     publishDir "${params.cicero.outdir}", mode: 'copy'
 
     input:

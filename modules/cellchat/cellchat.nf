@@ -4,7 +4,7 @@ nextflow.enable.dsl=2
 process RUN_CELLCHAT {
     label 'process_medium'
     publishDir "${params.outdir}/cellchat", mode: 'copy'
-    errorStrategy 'ignore'
+    errorStrategy 'terminate'
 
     tag "$sample_id"
 
