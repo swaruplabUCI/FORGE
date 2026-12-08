@@ -22,7 +22,13 @@ _pooch_target = os.path.join(_xdg, "scprinter")
 _precache = os.environ.get("SCPRINTER_CACHE_DIR", "/dfs7/swaruplab/lesolano/ref/scprinter")
 if not os.path.exists(_pooch_target) and os.path.isdir(_precache):
     os.makedirs(_xdg, exist_ok=True)
-    os.symlink(_precache, _pooch_target)
+    try:
+        os.symlink(_precache, _pooch_target)
+    except FileExistsError:
+        # Race: concurrent runs sharing a node (e.g. a SLURM array) both pass the
+        # exists() check and both try to create the link. The loser is fine -- the
+        # link it wanted is the link that now exists -- so this is not an error.
+        pass
 
 import scprinter as scp
 
@@ -82,9 +88,17 @@ def parse_args():
     p.add_argument(
         "--window-pad-size",
         type=int,
-        default=250000,
-        help="Window padding size in bp for peak-gene correlation (default: 250000)",
+        default=50000,
+        help="Window padding size in bp for peak-gene correlation (default: 50000)",
     )
+    # NOTE 2026-12-07: default changed 250000 -> 50000. 250000 was a wrapper-only
+    # override that no module ever passed, so every run silently used it in place
+    # of scPrinter's own documented 50000 default. Measured A/B on AD_Mm_10X_r5
+    # (dorc_window_ab/): significant links 113,216 -> 47,733, J-plot DORC genes
+    # 4,258 -> 2,328, and the peak->gene argmax winner changes for 42.7% of the
+    # 149,952 peaks present under both windows. The window is not a cosmetic knob.
+    # TODO: expose as params.scprinter.window_pad_size so a larger window is an
+    # explicit opt-in rather than a hard-coded default. Not wired yet (2026-12-07).
     p.add_argument(
         "--n-jobs",
         type=int,
@@ -103,10 +117,96 @@ def parse_args():
         default=0.05,
         help="pvalZ cutoff for significant peak-gene pairs (default: 0.05)",
     )
+    # --- T3 null-calibration flags. All inert by default; the published path is unchanged. ---
+    p.add_argument(
+        "--permute-genes-seed",
+        type=int,
+        default=None,
+        help=(
+            "T3 NULL. Permute RNA gene LABELS before correlation, destroying the "
+            "gene<->locus association while preserving everything else. The "
+            "permutation is restricted to genes that are both expressed and present "
+            "in the TSS table, i.e. exactly the set fast_gene_peak_corr would use. "
+            "That restriction is what keeps the per-peak competition multiplicity k "
+            "identical to the real run (PLAN_H4 gate G4 requirement 2) -- permuting "
+            "over all genes would move labels onto zero-expression columns, change "
+            "the gene set, and silently change k. Default None = no permutation."
+        ),
+    )
+    p.add_argument(
+        "--bg-seed",
+        type=int,
+        default=None,
+        help=(
+            "Seed numpy before fast_gene_peak_corr. scPrinter draws its 100,000 "
+            "background (gene, peak) pairs with an UNSEEDED np.random.choice, so "
+            "pvalZ is not reproducible run to run even on identical input. Set this "
+            "to make a replicate reproducible and to pair a permuted run against an "
+            "unpermuted one on the same background draw. Default None = unseeded "
+            "(published behaviour)."
+        ),
+    )
+    p.add_argument(
+        "--skip-dorc-scores",
+        action="store_true",
+        help=(
+            "Stop after writing dorc_all/dorc_significant and the J-plot gene list. "
+            "Skips get_dorc_score, the scores h5ad and the UMAP panels, which a null "
+            "replicate never uses."
+        ),
+    )
     return p.parse_args()
 
 def ensure_dir(path):
     os.makedirs(path, exist_ok=True)
+
+
+def permute_gene_labels(adata_rna, tss_df, seed, logger):
+    """T3 null: scramble which expression vector carries which gene label.
+
+    Mirrors fast_gene_peak_corr's own gene selection so the permuted set is exactly
+    the set it will go on to use:
+
+        valid_gene = np.unique(rna_adata.X.nonzero()[1])          # expressed
+        gene_list  = set(var_names) & set(tss_df.index)           # and has a TSS
+
+    Only labels inside that intersection are permuted; every other label is left
+    alone. Consequences, each one deliberate:
+
+      * the SET of gene names entering the overlap is unchanged, so the TSS windows
+        are unchanged, so the per-peak competition multiplicity k is identical to
+        the real run -- gate G4 requirement 2;
+      * `coverage` is recomputed from X inside fast_gene_peak_corr, so a gene's
+        expression level travels with its expression vector and the background
+        matching on gene coverage stays honest;
+      * the argmax over competing genes still runs over the same competitors, so
+        this is a whole-set replicate, not a gene-at-a-time one -- requirement 1.
+
+    What it destroys is only the association between a locus and the expression it
+    is being correlated against, which is the thing under test.
+    """
+    var_names = pd.Index(adata_rna.var_names)
+    expressed = np.zeros(adata_rna.n_vars, dtype=bool)
+    expressed[np.unique(adata_rna.X.nonzero()[1])] = True
+    has_tss = var_names.isin(set(tss_df.index))
+    eligible = np.where(expressed & has_tss)[0]
+
+    rng = np.random.default_rng(seed)
+    shuffled = eligible[rng.permutation(len(eligible))]
+
+    new_names = np.array(var_names, dtype=object)
+    new_names[eligible] = np.array(var_names, dtype=object)[shuffled]
+    n_moved = int((new_names[eligible] != np.array(var_names, dtype=object)[eligible]).sum())
+
+    adata_rna = adata_rna.copy()
+    adata_rna.var_names = pd.Index(new_names)
+    logger.info(
+        "T3 NULL seed=%d: permuted gene labels over %d eligible genes "
+        "(expressed AND in TSS table); %d of %d labels moved. "
+        "k distribution preserved by construction.",
+        seed, len(eligible), n_moved, len(eligible),
+    )
+    return adata_rna
 
 def main():
     args = parse_args()
@@ -222,12 +322,21 @@ def main():
     max_threads = numba.config.NUMBA_NUM_THREADS
     n_jobs = min(args.n_jobs, max_threads)
     logger.info(f"Computing peak-gene correlations (n_jobs={n_jobs}, numba_max={max_threads})...")
+    tss_df = getattr(scp.datasets, {'hg38': 'FigR_hg38TSSRanges', 'mm10': 'FigR_mm10TSSRanges', 'mm39': 'FigR_mm10TSSRanges'}.get(args.genome, ''), None)
+
+    if args.permute_genes_seed is not None:
+        adata_rna = permute_gene_labels(adata_rna, tss_df, args.permute_genes_seed, logger)
+
+    if args.bg_seed is not None:
+        logger.info(f"Seeding numpy with {args.bg_seed} for the background pair draw.")
+        np.random.seed(args.bg_seed)
+
     start_cols = set(adata_atac.obs.columns)
     dorc_all = scp.dorc.fast_gene_peak_corr(
         adata_atac,
         adata_rna,
         genome=getattr(scp.genome, args.genome),
-        tss_df=getattr(scp.datasets, {'hg38': 'FigR_hg38TSSRanges', 'mm10': 'FigR_mm10TSSRanges', 'mm39': 'FigR_mm10TSSRanges'}.get(args.genome, ''), None),
+        tss_df=tss_df,
         gene_list=None,
         window_pad_size=args.window_pad_size,
         n_jobs=n_jobs,
@@ -276,6 +385,10 @@ def main():
         "DORC J-plot saved to %s and %s; %d DORC genes selected.",
         jplot_pdf, jplot_png, len(gene_list)
     )
+
+    if args.skip_dorc_scores:
+        logger.info("--skip-dorc-scores set; stopping after the J-plot gene list.")
+        return
 
     # 6. Compute DORC scores per cell (global, across all cells)
     logger.info("Computing DORC scores per cell...")
