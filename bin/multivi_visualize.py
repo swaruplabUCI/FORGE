@@ -202,15 +202,21 @@ def evaluate_imputation(mdata, mvi_model, output_dir, seed=0):
     The statistic here is deliberately different from the masking sweep's, and
     the two must not be quoted as one number:
 
-        here            per-GENE Pearson r across cells, 100 sampled genes
+        here            per-GENE Spearman rho across cells, 100 sampled genes
         masking sweep   per-CELL Spearman rho across all genes, held-out cells
 
-    Per-gene Pearson across cells is a common convention in the imputation
-    literature, but for a gene that is zero in most cells it is driven by the
-    few non-zero cells, so read it alongside the zero fraction. Within a cell
-    (the sweep's unit) Pearson would be wrong outright: observed counts and
-    MultiVI's normalized expression are on different scales, so the value would
-    move with the normalization choice, which is why the sweep uses Spearman.
+    Both carry the SAME statistic deliberately: one rule for
+    imputation-vs-observation throughout the paper. Per-gene Pearson across
+    cells is the commoner convention in the imputation literature, but it is
+    CROSS-SCALE here -- observed counts against MultiVI's normalized
+    expression -- so its magnitude moves with an arbitrary normalization
+    choice. That is a VALIDITY defect. Spearman's tie degradation on sparse
+    genes costs POWER, not validity: it stays well-defined and unbiased, merely
+    conservative. A validity defect and a power cost are not symmetric, so the
+    valid statistic wins and the ties are DISCLOSED -- hence the zero-fraction
+    metrics emitted alongside the correlation. The units still differ (per-gene
+    here, per-cell in the sweep), so the two numbers must still not be quoted
+    as one.
 
     `seed` makes the 100-gene draw reproducible. It was previously an unseeded
     `np.random.choice`, so the reported correlation changed between runs on
@@ -243,23 +249,33 @@ def evaluate_imputation(mdata, mvi_model, output_dir, seed=0):
             )
 
             correlations = []
+            zero_fractions = []
             for idx in gene_indices:
                 obs = mdata.mod["rna"].X[paired_mask, idx].toarray().flatten()
                 imp = expr_norm[paired_mask, idx]
                 if obs.std() > 0 and imp.std() > 0:
-                    corr = pearsonr(obs, imp)[0]
+                    corr = spearmanr(obs, imp)[0]
                     correlations.append(corr)
+                    # Ties are Spearman's known cost on sparse genes. Record the
+                    # zero fraction for the genes that actually contributed, so
+                    # the limitation travels with the number instead of being
+                    # argued around.
+                    zero_fractions.append(float((obs == 0).mean()))
 
             metrics["mean_gene_correlation"] = np.mean(correlations)
             metrics["median_gene_correlation"] = np.median(correlations)
             # Carry the definition with the number. Existing keys are left
             # untouched so nothing downstream breaks; these say what they mean
             # so the value cannot be mistaken for an imputation score.
-            metrics["correlation_statistic"] = "pearson"
+            metrics["correlation_statistic"] = "spearman"
             metrics["correlation_unit"] = "per_gene_across_cells"
             metrics["correlation_cells"] = "paired_only_not_held_out"
             metrics["correlation_n_genes_sampled"] = int(len(correlations))
             metrics["correlation_gene_sample_seed"] = int(seed)
+            # Disclosed alongside the correlation, per the one-rule decision.
+            if zero_fractions:
+                metrics["zero_fraction_mean"] = float(np.mean(zero_fractions))
+                metrics["zero_fraction_median"] = float(np.median(zero_fractions))
 
             # Create correlation scatter plot for top variable genes
             fig, axes = plt.subplots(2, 2, figsize=(10, 10))
@@ -280,8 +296,8 @@ def evaluate_imputation(mdata, mvi_model, output_dir, seed=0):
 
                 # Add correlation to plot
                 if obs.std() > 0 and imp.std() > 0:
-                    corr = pearsonr(obs, imp)[0]
-                    ax.text(0.05, 0.95, f"r = {corr:.3f}", transform=ax.transAxes)
+                    corr = spearmanr(obs, imp)[0]
+                    ax.text(0.05, 0.95, f"rho = {corr:.3f}", transform=ax.transAxes)
 
             plt.tight_layout()
             plt.savefig(os.path.join(output_dir, "imputation_correlation_genes.pdf"))
