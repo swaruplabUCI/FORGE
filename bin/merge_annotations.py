@@ -224,6 +224,8 @@ def apply_celltypist_annotations(peak_matrix, celltypist_h5ad_path):
 
 def apply_scatanno_annotations(peak_matrix, scatanno_h5ad_path):
     """scATAnno mode: transfer per-cell predictions from scATAnno h5ad → peak_matrix."""
+    from scatanno_broad_map import SCATANNO_BROAD_MAP
+
     print(f"\n{'='*70}")
     print("ANNOTATION MODE: scATAnno (reference peak atlas)")
     print(f"{'='*70}")
@@ -288,18 +290,35 @@ def apply_scatanno_annotations(peak_matrix, scatanno_h5ad_path):
 
     # Populate cell_type_broad.
     # Priority 1: reference-derived broad classes written by run_scatanno.py when
-    #             the reference atlas has a class-level hierarchy column.
-    # Priority 2: identity — use cell_type_prediction directly so downstream
-    #             modules always have a usable broad label.
+    #             the reference atlas's own obs carries a class-level hierarchy
+    #             column (custom references can opt into this with zero config).
+    # Priority 2: Allen Brain Atlas subclass → class lookup (scatanno_broad_map.py,
+    #             built from the Allen taxonomy CSV). Covers references like
+    #             scATAnno_mouse_brain whose 'celltypes' column is itself
+    #             Allen-subclass-level and carries no separate class column —
+    #             this is the common case, since Priority 1 needs a reference
+    #             that was deliberately annotated with a class tier.
+    # Priority 3: identity — cell_type_prediction verbatim, for any label the
+    #             Allen table doesn't cover (e.g. a non-Allen custom reference),
+    #             so downstream modules always have a usable broad label.
     if ('cell_type_broad' in peak_matrix.obs.columns and
             peak_matrix.obs['cell_type_broad'].notna().any() and
             (peak_matrix.obs['cell_type_broad'].astype(str) != 'Unknown').any()):
         print("  Using reference-derived cell_type_broad from scATAnno output.")
     else:
-        print("  No reference-derived cell_type_broad found — using cell_type_prediction as cell_type_broad.")
-        peak_matrix.obs['cell_type_broad'] = (
-            peak_matrix.obs['cell_type_prediction'].astype(str).astype('category')
-        )
+        pred = peak_matrix.obs['cell_type_prediction'].astype(str)
+        mapped = pred.map(SCATANNO_BROAD_MAP)
+        n_mapped = int(mapped.notna().sum())
+        if n_mapped > 0:
+            n_fallback = int(mapped.isna().sum())
+            print(f"  Using Allen subclass→class lookup for cell_type_broad "
+                  f"({n_mapped}/{len(pred)} cells mapped via scatanno_broad_map; "
+                  f"{n_fallback} fell back to their own cell_type_prediction label).")
+            peak_matrix.obs['cell_type_broad'] = mapped.fillna(pred).astype('category')
+        else:
+            print("  No Allen subclass mapping matched any label — "
+                  "using cell_type_prediction as cell_type_broad.")
+            peak_matrix.obs['cell_type_broad'] = pred.astype('category')
 
     # Report
     print(f"\n  Cell type predictions (cell_type_prediction):")
