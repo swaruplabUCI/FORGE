@@ -45,6 +45,11 @@ process RENDER_MSFP_PROMOTER_STRIP {
     def genome    = params.scprinter?.genome ?: 'mm10'
     def max_scale = params.promoter_overlay?.max_scale ?: 30
     """
+    # FIX-35c: Persistent model cache (see scprint/footprinter.nf for details) —
+    # without this, whichever scprinter-importing task runs first on a shared
+    # node poisons /tmp/cache/scprinter for every other task on that node.
+    export SCPRINTER_DATA='${params.scprinter.cache_dir}'
+
     python ${projectDir}/bin/render_msfp_promoter_strip.py \\
         --scan-dir      scan_dir \\
         --genes         '${genes}' \\

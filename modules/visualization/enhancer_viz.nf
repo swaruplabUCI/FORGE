@@ -99,6 +99,11 @@ process COMPOSITE_ENHANCER_VIZ {
     def safe_ct   = cell_type.replaceAll(/[\/\s\(\)]+/, '_')
     def jaspar = params.scprinter?.pfms ?: ''
     """
+    # FIX-35c: Persistent model cache (see scprint/footprinter.nf for details) —
+    # without this, whichever scprinter-importing task runs first on a shared
+    # node poisons /tmp/cache/scprinter for every other task on that node.
+    export SCPRINTER_DATA='${params.scprinter.cache_dir}'
+
     python ${projectDir}/bin/composite_enhancer_viz.py \\
         --track-manifest '${track_manifest}' \\
         --motif-scan '${motif_scan}' \\

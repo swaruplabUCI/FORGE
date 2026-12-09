@@ -46,6 +46,11 @@ process GPU_CHROMVAR {
     def chunk_sz  = params.chromvar.chunk_size ?: 10000
 
     """
+    # FIX-35c: Persistent model cache (see footprinter.nf for details) — without
+    # this, whichever scprinter-importing task runs first on a shared node
+    # poisons /tmp/cache/scprinter for every other task on that node.
+    export SCPRINTER_DATA='${cache_dir}'
+
     ${has_da ? "head -1 '${real_da[0]}' > merged_da_peaks.csv && tail -n +2 -q ${real_da.collect { "'${it}'" }.join(' ')} >> merged_da_peaks.csv" : ""}
 
     gpu_chromvar_nf.py \\

@@ -34,6 +34,11 @@ process RENDER_PROMOTER_MSFP_OVERLAY {
     def ctrl_arg = (control_label   && control_label   != 'none') ? "--control-label '${control_label}'"     : ''
     def trt_arg  = (treatment_label && treatment_label != 'none') ? "--treatment-label '${treatment_label}'" : ''
     """
+    # FIX-35c: Persistent model cache (see scprint/footprinter.nf for details) —
+    # without this, whichever scprinter-importing task runs first on a shared
+    # node poisons /tmp/cache/scprinter for every other task on that node.
+    export SCPRINTER_DATA='${params.scprinter.cache_dir}'
+
     python ${projectDir}/bin/render_promoter_msfp_overlay.py \\
         --gene '${gene}' \\
         --cell-type '${cell_type}' \\

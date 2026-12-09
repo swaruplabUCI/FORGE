@@ -47,6 +47,11 @@ process RENDER_MSFP_ENHANCER_STRIP {
                     "--cicero-connections '${cicero_gz}'" : ''
     def gene_arg  = target_gene ? "--target-gene '${target_gene}'" : ''
     """
+    # FIX-35c: Persistent model cache (see scprint/footprinter.nf for details) —
+    # without this, whichever scprinter-importing task runs first on a shared
+    # node poisons /tmp/cache/scprinter for every other task on that node.
+    export SCPRINTER_DATA='${params.scprinter.cache_dir}'
+
     python ${projectDir}/bin/render_msfp_enhancer_strip.py \\
         --enhancer-h5ad ${enhancer_h5ad} \\
         --tfs           '${tf}' \\
