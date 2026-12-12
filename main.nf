@@ -3258,8 +3258,15 @@ workflow ENHANCER_FOOTPRINTING_RECIPES {
             params.scprinter.gtf_human : params.scprinter.gtf_mouse)
 
         // ── Phase 2.5: rank per-(CT, TF) target genes ──────────────────────
+        // Rank only the per-CT binding-score h5ads. The `enhancer_tfbs_*.h5ad`
+        // output glob also matches `enhancer_tfbs_diff_*` (obs_names = conditions),
+        // which the ranker would read as a cell type literally named after the
+        // control/treatment label. AGGREGATE_FP_STATS still receives the full set.
         RANK_ENHANCER_STRIP_GENES(
-            enh_fp_binding_scores.collect(),
+            enh_fp_binding_scores
+                .flatten()
+                .filter { f -> !f.name.startsWith('enhancer_tfbs_diff_') }
+                .collect(),
             cicero_conns_ch.ifEmpty(file('NO_CICERO')).first(),
             enh_strip_gtf,
             params.msfp_strip?.top_n_regions ?: 100,
@@ -3269,8 +3276,12 @@ workflow ENHANCER_FOOTPRINTING_RECIPES {
         // ── Phase 2.6: re-run footprinting with per-CT strip gene lists ─────
         // Build (ct, strip_genes_csv) channel from per_ct_genes.csv.
         // Filter out CTs with empty gene lists before joining to avoid null-input tasks.
+        // quote: pandas.to_csv wraps the comma-joined gene list in double quotes;
+        // without it splitCsv splits inside the field and each CT keeps only its
+        // first gene (with a stray leading quote), so no strip regions resolve
+        // and every RENDER_MSFP_ENHANCER_STRIP task exits 77.
         def ch_ct_strip_genes = RANK_ENHANCER_STRIP_GENES.out.per_ct_genes
-            .splitCsv(header: true)
+            .splitCsv(header: true, quote: '"')
             .filter { row -> row.strip_target_genes && row.strip_target_genes.trim() }
             .map    { row -> tuple(row.cell_type as String,
                                    row.strip_target_genes as String) }
