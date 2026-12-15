@@ -59,11 +59,13 @@ if (length(peaks_ch) == 0) {
 }
 
 cicero_cds_ch     <- cicero_cds[peaks_ch, ]
+# cicero:::generate_windows() reads genomic_coords as a 2-column (chromosome, LENGTH) table and windows each
+# chromosome from 1 to the first row's 2nd column. Passing the per-peak (chr, bp1, bp2) table made that the
+# start of whichever peak sorted first, silently truncating every chromosome (AD Dec run: 59% of the genome,
+# chr9/16/17/18/19 ~10%). Found 2026-12-14. Length = last peak end per chromosome.
 genomic_coords_ch <- data.frame(
-  chr = gene_ann[peaks_ch, "chr"],
-  bp1 = gene_ann[peaks_ch, "bp1"],
-  bp2 = gene_ann[peaks_ch, "bp2"],
-  row.names = peaks_ch,
+  V1 = opt$chrom,
+  V2 = max(as.numeric(gene_ann[peaks_ch, "bp2"])),
   stringsAsFactors = FALSE
 )
 

@@ -166,10 +166,12 @@ umap_coords <- reducedDims(cds)$UMAP
 if (is.null(umap_coords)) stop("Missing UMAP coords after reduce_dimension")
 cicero_cds <- make_cicero_cds(cds, reduced_coordinates = umap_coords)
 
-genomic_coords <- data.frame(
-  chr = gene_ann$chr, bp1 = gene_ann$bp1, bp2 = gene_ann$bp2,
-  row.names = rownames(gene_ann), stringsAsFactors = FALSE
-)
+# cicero:::generate_windows() reads genomic_coords as a 2-column (chromosome, LENGTH) table and windows each
+# chromosome from 1 to the first row's 2nd column. Passing the per-peak (chr, bp1, bp2) table made that the
+# start of whichever peak sorted first, silently truncating every chromosome (AD Dec run: 59% of the genome,
+# chr9/16/17/18/19 ~10%). Found 2026-12-14. Length = last peak end per chromosome.
+genomic_coords <- aggregate(as.numeric(gene_ann$bp2), by = list(V1 = as.character(gene_ann$chr)), FUN = max)
+names(genomic_coords) <- c("V1", "V2")
 
 cat("\nEstimating global distance_parameter...\n")
 t0 <- Sys.time()

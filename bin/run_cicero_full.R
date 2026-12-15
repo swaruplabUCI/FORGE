@@ -228,13 +228,12 @@ writeLines(summary_lines, con = "cds_summary.txt")
 
 cat("\nBuilding Cicero CDS and computing co-accessibility...\n")
 
-genomic_coords <- data.frame(
-  chr = gene_annotation$chr,
-  bp1 = gene_annotation$bp1,
-  bp2 = gene_annotation$bp2,
-  row.names = rownames(gene_annotation),
-  stringsAsFactors = FALSE
-)
+# cicero:::generate_windows() reads genomic_coords as a 2-column (chromosome, LENGTH) table and windows each
+# chromosome from 1 to the first row's 2nd column. Passing the per-peak (chr, bp1, bp2) table made that the
+# start of whichever peak sorted first, silently truncating every chromosome (AD Dec run: 59% of the genome,
+# chr9/16/17/18/19 ~10%). Found 2026-12-14. Length = last peak end per chromosome.
+genomic_coords <- aggregate(as.numeric(gene_annotation$bp2), by = list(V1 = as.character(gene_annotation$chr)), FUN = max)
+names(genomic_coords) <- c("V1", "V2")
 
 umap_coords <- reducedDims(cds)$UMAP
 if (is.null(umap_coords)) {
