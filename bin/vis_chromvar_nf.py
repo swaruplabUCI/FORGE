@@ -80,8 +80,11 @@ def diff_within_celltype(dev, cell_type, group_col="Condition",
     print(f"{cell_type}: {group1}={n1}, {group2}={n2}, motifs={sub.n_vars}")
     if n1 < 10 or n2 < 10:
         print(f"Warning: small group sizes in {cell_type}.")
+    # scp.chromvar.permutation_test returns stat = mean(its group1) - mean(its group2). Every output of this
+    # script is labelled "<group2> - <group1>" (e.g. TG - WT), so pass the groups swapped. Before this fix
+    # (found 2026-12-14) all diffmotifs stats, z-scores and delta heatmaps carried the opposite sign.
     res = scp.chromvar.permutation_test(
-        adata=sub, groupby=group_col, group1=group1, group2=group2,
+        adata=sub, groupby=group_col, group1=group2, group2=group1,
         n_iterations=n_iter
     )
     res = res.copy()
