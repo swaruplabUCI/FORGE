@@ -2555,7 +2555,7 @@ workflow MULTIOME_GRN {
         )
 
         // ── Phase 3b: one LDA job per topic count (parallel fan-out) ─────────
-        def _topics_list = (params.pycistopic.topics ?: '10,20,30')
+        def _topics_list = (params.pycistopic.topics ?: '10,20,30,40,50')
             .split(',').collect { it.trim().toInteger() }
         PYCISTOPIC_RUN_LDA(
             Channel.fromList(_topics_list),

@@ -144,7 +144,7 @@ happen?" configuration error.
 | `cicero_per_ct` | `enabled`, `min_cells_per_stratum` (250) | Per-(cell type × condition) Cicero. The 250-cell stratum floor is separate from `qc.cell_type_resolution`. |
 | `chromvar` | `top_n_per_celltype` (5), `min_motif_zscore` (1.5), `global_top_n` (0) | `global_top_n` caps total unique TFs across all cell types — the main lever on footprinting fan-out cost. |
 | `scprinter` | `pfms`, `genome`, `target_genes`, `promoter_upstream/downstream` | Footprinting. `printer_name` is species-aware automatically. |
-| `pycistopic` | `topics` (`'10,20,30'`), `selected_topics` (`null`), `atac_only` | `topics` is the LDA sweep, one job per count; `selected_topics = null` lets pycisTopic pick the best model. |
+| `pycistopic` | `topics` (`'10,20,30,40,50'`), `selected_topics` (`null`), `atac_only` | `topics` is the LDA sweep, one job per count; `selected_topics = null` lets pycisTopic pick the best model. |
 | `scenicplus` | `ctx_rankings`, `ctx_scores`, `motif_annotations` | GRN inference. All three cisTarget references are required. |
 | `differential_tf` | `mode` | `'descriptive'` (cell type vs rest, works with one condition) or `'differential'` (needs 2+). |
 

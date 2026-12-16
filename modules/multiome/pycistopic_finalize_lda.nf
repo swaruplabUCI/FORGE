@@ -41,6 +41,7 @@ process PYCISTOPIC_FINALIZE_LDA {
     def sel_flag    = sel_topics != null ? "--selected-topics ${sel_topics}" : ''
     def n_cpu       = params.pycistopic?.n_cpu ?: task.cpus
     def do_gene_act = params.pycistopic?.do_gene_activity ? '--do-gene-activity' : ''
+    def dar_regions = params.pycistopic?.dar_regions ?: 'all'
     """
     set -euo pipefail
     echo "=== PYCISTOPIC_FINALIZE_LDA ==="
@@ -56,6 +57,7 @@ process PYCISTOPIC_FINALIZE_LDA {
         --condition-col   ${params.pycistopic?.condition_col ?: 'condition'} \\
         ${sel_flag} \\
         --n-cpu           ${n_cpu} \\
+        --dar-regions     ${dar_regions} \\
         --species         ${species} \\
         ${do_gene_act} \\
         --outdir          .

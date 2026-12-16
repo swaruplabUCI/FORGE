@@ -26,13 +26,12 @@ from pycisTopic.topic_binarization import binarize_topics
 from pycisTopic.utils import region_names_to_coordinates
 from pycisTopic.diff_features import (
     impute_accessibility,
-    normalize_scores,
-    find_highly_variable_features,
     find_diff_features,
 )
 from pycisTopic.gene_activity import get_gene_activity
 
 from pycistopic_cell_metadata import attach_cell_metadata
+from pycistopic_hvr import find_highly_variable_features_chunked
 
 
 def setup_logger():
@@ -59,6 +58,11 @@ def parse_args():
     p.add_argument("--condition-col",   default="condition")
     p.add_argument("--selected-topics", type=int, default=None)
     p.add_argument("--n-cpu",           type=int, default=8)
+    p.add_argument("--dar-regions",     choices=("all", "topics_top3k"), default="all",
+                   help="Regions imputed and tested for DARs. 'all' (default): the full atlas. 'topics_top3k': "
+                        "only the union of the top-3k regions per topic; far less memory, but DARs outside "
+                        "that union are never tested (~half of them on AD_Mm_10X_r5). Use only when the full "
+                        "atlas cannot fit (int32 matrix = regions x cells x 4 bytes).")
     p.add_argument("--do-gene-activity", action="store_true")
     p.add_argument("--species",         default="mmusculus")
     p.add_argument("--outdir",          required=True)
@@ -111,31 +115,33 @@ def main():
         cistopic_obj, method="otsu", plot=False
     )
 
-    # ── Impute + normalize + DARs ─────────────────────────────────────────
-    # Restrict imputation to the union of top-3k regions across all topics.
-    # The full atlas (938K regions × 117K cells × int32) is ~411 GB; the
-    # binarized union is typically 50-80K regions → ~35 GB, within budget.
-    selected_regions = sorted({
-        r
-        for df in region_bin_topics_top_3k.values()
-        for r in df.index.tolist()
-    })
-    logger.info(
-        "Imputing accessibility for %d HVR candidates "
-        "(union of top-3k per topic; full atlas = %d regions).",
-        len(selected_regions), len(cistopic_obj.region_names),
-    )
+    # ── Impute + HVRs + DARs ──────────────────────────────────────────────
+    # Full atlas by default, as pycisTopic intends. Imputing only the union of the top-3k regions per topic
+    # (now --dar-regions topics_top3k) was the default from June to December 2026: a memory saving that was
+    # never checked for equivalence, and it dropped ~half the DARs on AD_Mm_10X_r5.
+    n_regions, n_cells = len(cistopic_obj.region_names), len(cistopic_obj.cell_names)
+    if args.dar_regions == "all":
+        selected_regions = None
+        logger.info("Imputing accessibility for all %d regions x %d cells (int32 matrix ~%.0f GB).",
+                    n_regions, n_cells, n_regions * n_cells * 4 / 1e9)
+    else:
+        selected_regions = sorted({r for df in region_bin_topics_top_3k.values() for r in df.index.tolist()})
+        logger.warning("Imputing accessibility for %d of %d regions only (union of top-3k per topic); DARs "
+                       "outside this union are not tested.", len(selected_regions), n_regions)
     imputed_acc_obj = impute_accessibility(
         cistopic_obj, selected_regions=selected_regions, scale_factor=10**6
     )
-    norm_acc_obj    = normalize_scores(imputed_acc_obj, scale_factor=10**4)
 
+    # Same regions as normalize_scores() + find_highly_variable_features(), without normalize_scores()'s
+    # float64 copy of the whole matrix (2x the int32 matrix); see bin/pycistopic_hvr.py.
     logger.info("Finding highly variable regions...")
-    variable_regions = find_highly_variable_features(
-        norm_acc_obj,
+    variable_regions = find_highly_variable_features_chunked(
+        imputed_acc_obj, scale_factor=10**4,
         min_disp=0.05, min_mean=0.0125, max_mean=3,
-        max_disp=np.inf, n_bins=20, n_top_features=None, plot=False,
+        max_disp=np.inf, n_bins=20, n_top_features=None, logger=logger,
     )
+    logger.info("Highly variable regions: %d of %d imputed.",
+                len(variable_regions), len(imputed_acc_obj.feature_names))
 
     logger.info("Computing DARs by '%s'...", args.cell_type_col)
     # A merged object built before the barcode-key fix carries no cell-type column; attach it here so a

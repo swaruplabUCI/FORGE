@@ -182,7 +182,8 @@ and `top_k_genes` bound that search.
 pycistopic {
     run             = true
     atac_only       = false      // true → build metadata from ATAC, no RNA needed
-    topics          = '10,20,30' // LDA sweep: one job per topic count
+    topics          = '10,20,30,40,50' // LDA sweep: one job per topic count
+    dar_regions     = 'all'      // DAR universe: 'all' (full atlas) or 'topics_top3k' (low memory)
     selected_topics = null       // null → pycisTopic picks the best model
     min_cells       = 100
     gtf             = '/refs/gencode.gtf'
