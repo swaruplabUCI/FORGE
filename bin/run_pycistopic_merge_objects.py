@@ -17,6 +17,8 @@ import sys
 import pandas as pd
 from pycisTopic.cistopic_class import CistopicObject
 
+from pycistopic_cell_metadata import attach_cell_metadata
+
 
 def setup_logger():
     logging.basicConfig(
@@ -112,21 +114,11 @@ def main():
                 len(cistopic_obj.cell_names), len(cistopic_obj.region_names))
 
     # Annotate cells from metadata
+    # Cell names are "<barcode>-<sample_id>" after the merge; the metadata is keyed by raw barcode + sample_id.
+    # attach_cell_metadata picks the matching key and raises if none matches (previously a 0-match was logged
+    # and the run continued without cell types, which silently disabled the cell-type DARs downstream).
     logger.info("Loading cell metadata from %s", args.cell_metadata)
-    cell_data = pd.read_table(args.cell_metadata, index_col=0, sep="\t")
-    if "barcode" in cell_data.columns:
-        cell_data.index = cell_data["barcode"].astype(str)
-    raw_idx = cell_data.index.astype(str)
-    if raw_idx.str.contains(":").any():
-        cell_data.index = raw_idx.str.split(":", n=1).str[-1]
-
-    cols_to_add = [c for c in cell_data.columns if c not in cistopic_obj.cell_data.columns]
-    shared = cistopic_obj.cell_data.index.astype(str).intersection(cell_data.index.astype(str))
-    logger.info("Barcode overlap: %d / %d cistopic barcodes match metadata.",
-                len(shared), len(cistopic_obj.cell_data))
-    if cols_to_add and len(shared) > 0:
-        cistopic_obj.cell_data = cistopic_obj.cell_data.join(cell_data[cols_to_add], how="left")
-        logger.info("Added annotation columns: %s", cols_to_add)
+    attach_cell_metadata(cistopic_obj, args.cell_metadata, logger)
 
     out_pkl = os.path.join(args.outdir, "merged_cistopic.pkl")
     logger.info("Saving merged_cistopic.pkl → %s", out_pkl)

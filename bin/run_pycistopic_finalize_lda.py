@@ -32,6 +32,8 @@ from pycisTopic.diff_features import (
 )
 from pycisTopic.gene_activity import get_gene_activity
 
+from pycistopic_cell_metadata import attach_cell_metadata
+
 
 def setup_logger():
     logging.basicConfig(
@@ -136,21 +138,28 @@ def main():
     )
 
     logger.info("Computing DARs by '%s'...", args.cell_type_col)
-    if args.cell_type_col in cistopic_obj.cell_data.columns:
-        markers_dict = find_diff_features(
-            cistopic_obj, imputed_acc_obj,
-            variable=args.cell_type_col,
-            var_features=variable_regions,
-            contrasts=None,
-            adjpval_thr=0.05,
-            log2fc_thr=np.log2(1.5),
-            n_cpu=args.n_cpu,
-            _temp_dir=tempfile.gettempdir(),
-            split_pattern="-",
-        )
-    else:
-        logger.warning("'%s' not in cell_data — skipping DARs.", args.cell_type_col)
-        markers_dict = {}
+    # A merged object built before the barcode-key fix carries no cell-type column; attach it here so a
+    # resumed run (cached MERGE_OBJECTS) still gets cell-type DARs.
+    if args.cell_type_col not in cistopic_obj.cell_data.columns:
+        logger.warning("'%s' not in cell_data — attaching from %s.", args.cell_type_col, args.cell_metadata)
+        attach_cell_metadata(cistopic_obj, args.cell_metadata, logger, required_cols=(args.cell_type_col,))
+    markers_dict = find_diff_features(
+        cistopic_obj, imputed_acc_obj,
+        variable=args.cell_type_col,
+        var_features=variable_regions,
+        contrasts=None,
+        adjpval_thr=0.05,
+        log2fc_thr=np.log2(1.5),
+        n_cpu=args.n_cpu,
+        _temp_dir=tempfile.gettempdir(),
+        split_pattern="-",
+    )
+    n_dar_sets = sum(len(v) > 0 for v in markers_dict.values())
+    logger.info("Cell-type DARs: %d / %d cell types with >= 1 DAR (%s).", n_dar_sets, len(markers_dict),
+                ", ".join(f"{k}={len(v)}" for k, v in markers_dict.items()))
+    if n_dar_sets == 0:
+        # Without DAR region sets SCENIC+ motif enrichment runs on topics only (AD_Mm_10X_r5, Dec 2026).
+        raise RuntimeError("No cell-type DARs were found; refusing to write region sets without DARs_cell_type.")
 
     # ── Region sets ───────────────────────────────────────────────────────
     logger.info("Writing region sets...")
