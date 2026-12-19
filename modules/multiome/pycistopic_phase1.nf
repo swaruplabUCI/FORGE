@@ -5,9 +5,8 @@ process PYCISTOPIC_PHASE1 {
     label 'process_high_memory'
     tag "pycistopic_phase1"
 
-    publishDir "${params.outdir}/pycistopic/phase1", mode: 'copy', overwrite: true, pattern: "phase1_out/group_list.tsv"
-    publishDir "${params.outdir}/pycistopic/phase1", mode: 'copy', overwrite: true, pattern: "phase1_out/consensus_peak_calling/consensus_regions.bed"
-    publishDir "${params.outdir}/pycistopic/bigwigs", mode: 'copy', overwrite: true, pattern: "phase1_out/consensus_peak_calling/pseudobulk_bw_files/*.bw"
+    // Not published here: files nested in the declared `phase1_out` output are never
+    // published by Nextflow. PYCISTOPIC_PHASE1_PUBLISH (pycistopic_phase1_publish.nf) does it.
 
     input:
     path sample_metadata
@@ -26,6 +25,7 @@ process PYCISTOPIC_PHASE1 {
     path "phase1_out/qc",                                                                 emit: qc_dir
     path "phase1_out/blacklist.bed",                                                      emit: blacklist
     path "phase1_out/consensus_peak_calling/pseudobulk_bw_files/*.bw", optional: true,   emit: pseudobulk_bigwigs
+    path "phase1_out/consensus_peak_calling/consensus_regions.bed", optional: true,  emit: consensus_bed
 
     script:
     // params.pycistopic.group_map (optional): fine label -> pycisTopic group TSV. Spliced into the command

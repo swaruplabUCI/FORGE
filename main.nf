@@ -155,6 +155,7 @@ include { MULTIVI_VALIDATE } from './modules/multiome/multivi_validate'
 // PYcistopic / SCENIC+ / DORC MODULES
 // ============================================================================
 include { PYCISTOPIC_PHASE1         } from './modules/multiome/pycistopic_phase1'
+include { PYCISTOPIC_PHASE1_PUBLISH } from './modules/multiome/pycistopic_phase1_publish'
 include { PYCISTOPIC_ATAC_PREPARE   } from './modules/multiome/pycistopic_prepare_atac'
 include { PYCISTOPIC_PER_GROUP      } from './modules/multiome/pycistopic_per_group'
 include { PYCISTOPIC_MERGE_OBJECTS  } from './modules/multiome/pycistopic_merge_objects'
@@ -2502,6 +2503,7 @@ workflow MULTIOME_GRN {
         def _phase1_qc_dir_ch     = null
         def _phase1_blacklist_ch  = null
         def _phase1_bigwigs_ch    = null
+        def _phase1_consensus_ch  = null
 
         def _pyc_cond_col  = params.pycistopic.condition_col ?: 'condition'
         def _pyc_min_cells = params.pycistopic.min_cells     ?: 100
@@ -2524,6 +2526,7 @@ workflow MULTIOME_GRN {
             _phase1_qc_dir_ch     = PYCISTOPIC_ATAC_PREPARE.out.qc_dir
             _phase1_blacklist_ch  = PYCISTOPIC_ATAC_PREPARE.out.blacklist
             _phase1_bigwigs_ch    = PYCISTOPIC_ATAC_PREPARE.out.pseudobulk_bigwigs
+            _phase1_consensus_ch  = PYCISTOPIC_ATAC_PREPARE.out.consensus_bed
         } else {
             // Multiome (default): cell types come from RNA h5ad annotations
             PYCISTOPIC_PHASE1(
@@ -2542,7 +2545,15 @@ workflow MULTIOME_GRN {
             _phase1_qc_dir_ch     = PYCISTOPIC_PHASE1.out.qc_dir
             _phase1_blacklist_ch  = PYCISTOPIC_PHASE1.out.blacklist
             _phase1_bigwigs_ch    = PYCISTOPIC_PHASE1.out.pseudobulk_bigwigs
+            _phase1_consensus_ch  = PYCISTOPIC_PHASE1.out.consensus_bed
         }
+
+        // Publish Phase-1 files (bigwigs, group list, consensus peaks); see the module header
+        PYCISTOPIC_PHASE1_PUBLISH(
+            _phase1_group_list_ch,
+            _phase1_consensus_ch.ifEmpty([]),
+            _phase1_bigwigs_ch.ifEmpty([])
+        )
 
         // ── Phase 2: one CistopicObject per CT×condition (parallel fan-out) ──
         def _groups_ch = _phase1_group_list_ch.splitCsv(header: true, sep: '\t')
