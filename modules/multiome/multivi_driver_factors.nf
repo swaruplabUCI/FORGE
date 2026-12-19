@@ -21,7 +21,7 @@ process MULTIVI_DRIVER_FACTORS {
     script:
     def mofa_arg = mofa_mudata.name != 'NO_MOFA' ? "--mofa_mudata ${mofa_mudata}" : ""
     """
-    # plot-style: forge_plot_style v1 (2026-12-18). Changing this line forces a re-render on -resume.
+    # plot-style: forge_plot_style v2 (2026-12-18; + seeded subsamples). Changing this line forces a re-run on -resume.
     python ${projectDir}/bin/multivi_driver_factors.py \
         --mudata ${mudata_integrated} \
         --model_dir ${multivi_model} \

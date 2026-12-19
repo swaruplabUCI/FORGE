@@ -46,6 +46,7 @@ def parse_args():
     p.add_argument("--cell_type_key", default="celltypist_prediction", help="Cell type key")
     p.add_argument("--method", default="jacobian", choices=["jacobian", "ablation", "both"])
     p.add_argument("--n_top_features", type=int, default=50, help="Top features per dim to report")
+    p.add_argument("--seed", type=int, default=0, help="Seed for the cell/peak subsamples (reproducible weights)")
     return p.parse_args()
 
 
@@ -198,14 +199,20 @@ def compute_ablation_weights(mvi, mdata, n_latent, centroids=None, ct_names=None
     return W_rna, W_atac
 
 
-def compute_correlation_weights(Z, expr, acc, n_latent):
+def compute_correlation_weights(Z, expr, acc, n_latent, rng=None):
     """
     Compute the Pearson correlation between each latent dimension and each
     output feature.  This is a linear approximation of the decoder Jacobian
     that works regardless of scvi-tools version.
 
     W[feature, dim] = cor(z_dim, feature_across_cells)
+
+    rng: numpy Generator for the cell (>5,000 cells) and peak (>50,000 peaks) subsamples.
+    Before 2026-12-18 these used the unseeded global np.random, so every run drew different
+    peaks (ATAC weights) and, above 5,000 cells, different cells (RNA weights too).
     """
+    if rng is None:
+        rng = np.random.default_rng(0)
     n_genes = expr.shape[1]
     n_peaks = acc.shape[1]
     n_cells = Z.shape[0]
@@ -213,7 +220,7 @@ def compute_correlation_weights(Z, expr, acc, n_latent):
     # Subsample cells for speed if large
     max_cells = 5000
     if n_cells > max_cells:
-        idx = np.random.choice(n_cells, max_cells, replace=False)
+        idx = rng.choice(n_cells, max_cells, replace=False)
         Z_sub = Z[idx]
         expr_sub = expr[idx]
         acc_sub = acc[idx]
@@ -238,7 +245,7 @@ def compute_correlation_weights(Z, expr, acc, n_latent):
 
         # ATAC correlations (subsample peaks for speed)
         max_peaks = min(n_peaks, 50000)
-        peak_idx = np.arange(n_peaks) if n_peaks <= max_peaks else np.random.choice(n_peaks, max_peaks, replace=False)
+        peak_idx = np.arange(n_peaks) if n_peaks <= max_peaks else rng.choice(n_peaks, max_peaks, replace=False)
         for p in peak_idx:
             feat = acc_sub[:, p]
             if feat.std() > 0:
@@ -455,7 +462,7 @@ def main():
     acc = mvi.get_normalized_accessibility(return_numpy=True)
     Z = mdata.obsm["X_MultiVI"]
 
-    W_rna, W_atac = compute_correlation_weights(Z, expr, acc, n_latent)
+    W_rna, W_atac = compute_correlation_weights(Z, expr, acc, n_latent, rng=np.random.default_rng(args.seed))
 
     # Save weight matrices
     rna_var_names = mdata.mod["rna"].var_names.values
