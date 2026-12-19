@@ -2247,7 +2247,9 @@ workflow REGULATORY_ANALYSIS {
             (params.differential?.cell_types && !params.differential.cell_types.isEmpty())
         )) ? SCPRINTER_FOOTPRINTING_DIFF.out.footprints : Channel.empty()
     // tf_target_genes.json — input for BUILD_TF_GENE_NETWORK (Phase 3, ATAC-only GRN)
-    tf_targets           = (is_discovery_mode && params.chromvar.run) ?
+    // scprinter.run added 2026-12-19: MAP_TF_TO_TARGET_GENES is invoked inside `if (params.scprinter.run)`
+    // (above), so chromVAR on + scPrinter off crashed at startup ("MAP_TF_TO_TARGET_GENES.out is undefined").
+    tf_targets           = (is_discovery_mode && params.chromvar.run && params.scprinter.run) ?
         MAP_TF_TO_TARGET_GENES.out.tf_targets : Channel.empty()
     // 2026-05-04: tf_differential CSVs from DIFFERENTIAL_TF_ACCESSIBILITY,
     // piped through to ENHANCER_FOOTPRINTING_RECIPES (DSL2 cross-workflow
