@@ -28,6 +28,9 @@ process PYCISTOPIC_PHASE1 {
     path "phase1_out/consensus_peak_calling/pseudobulk_bw_files/*.bw", optional: true,   emit: pseudobulk_bigwigs
 
     script:
+    // params.pycistopic.group_map (optional): fine label -> pycisTopic group TSV. Spliced into the command
+    // only when set, so runs without it keep their cached PHASE1 task hash.
+    def _group_map = params.pycistopic?.group_map ? " --group-map ${params.pycistopic.group_map}" : ""
     """
     set -euo pipefail
 
@@ -43,7 +46,7 @@ process PYCISTOPIC_PHASE1 {
         --rna-h5ad        ${rna_h5ad} \\
         --sample-metadata ${sample_metadata} \\
         --cell-type-key   ${cell_type_key} \\
-        --out-tsv         cell_metadata_for_pycistopic.tsv
+        --out-tsv         cell_metadata_for_pycistopic.tsv${_group_map}
 
     echo "Cell metadata (head):"
     head cell_metadata_for_pycistopic.tsv || true

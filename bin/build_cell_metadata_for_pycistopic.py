@@ -21,6 +21,10 @@ def main():
     ap.add_argument("--cell-type-key", default=None,
                     help="Explicit cell type column from Nextflow (e.g. celltypist_prediction)")
     ap.add_argument("--out-tsv", required=True)
+    ap.add_argument("--group-map", default=None,
+                    help="Optional TSV (columns: label, group) that maps each cell-type label to the coarser "
+                         "group pycisTopic should pseudobulk/LDA by. Every observed label must be listed; an "
+                         "empty group drops those cells. The original label is kept as 'cell_type_fine'.")
     args = ap.parse_args()
 
     print(f"[build_meta] Loading RNA h5ad: {args.rna_h5ad}", file=sys.stderr)
@@ -145,6 +149,26 @@ def main():
             "cell_type": obs["scanvi_prediction"].astype(str).values,
         }
     ).set_index("barcode")
+
+    if args.group_map:
+        gm = pd.read_csv(args.group_map, sep="\t", dtype=str, comment="#").fillna("")
+        missing_cols = {"label", "group"} - set(gm.columns)
+        if missing_cols:
+            raise SystemExit(f"[build_meta] --group-map {args.group_map} lacks column(s) {sorted(missing_cols)}")
+        if gm["label"].duplicated().any():
+            raise SystemExit(f"[build_meta] --group-map lists labels twice: {sorted(gm.loc[gm['label'].duplicated(), 'label'])}")
+        mapping = dict(zip(gm["label"], gm["group"]))
+        unmapped = sorted(set(cell_meta["cell_type"]) - set(mapping))
+        if unmapped:
+            raise SystemExit(f"[build_meta] --group-map does not cover {len(unmapped)} label(s): {unmapped[:20]}")
+        cell_meta["cell_type_fine"] = cell_meta["cell_type"]
+        cell_meta["cell_type"] = cell_meta["cell_type_fine"].map(mapping)
+        drop = cell_meta["cell_type"].eq("")
+        print(f"[build_meta] --group-map: {cell_meta['cell_type_fine'].nunique()} labels -> "
+              f"{cell_meta.loc[~drop, 'cell_type'].nunique()} groups; {int(drop.sum())} cells in unmapped-by-design "
+              f"labels dropped.", file=sys.stderr)
+        print(cell_meta.loc[~drop, "cell_type"].value_counts().to_string(), file=sys.stderr)
+        cell_meta = cell_meta.loc[~drop]
 
     print(
         f"[build_meta] Final cell metadata: {cell_meta.shape[0]} cells, "

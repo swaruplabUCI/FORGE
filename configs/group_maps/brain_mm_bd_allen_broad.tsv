@@ -1,0 +1,168 @@
+# Allen ABC subclass (CellTypist 'cell_type', Brain_Mm_BD) -> broad class for pycisTopic grouping.
+# Generated 2026-12-18 from manuscript_figures/lib/brain_broad_map.py (map_to_broad), the same map the
+# manuscript Sankey/UMAP/concordance panels use. Empty group = label not classifiable -> cells dropped.
+label	group
+001 CLA-EPd-CTX Car3 Glut	Exc Neuron
+002 IT EP-CLA Glut	Exc Neuron
+003 L5/6 IT TPE-ENT Glut	Exc Neuron
+004 L6 IT CTX Glut	Exc Neuron
+005 L5 IT CTX Glut	Exc Neuron
+006 L4/5 IT CTX Glut	Exc Neuron
+007 L2/3 IT CTX Glut	Exc Neuron
+008 L2/3 IT ENT Glut	Exc Neuron
+009 L2/3 IT PIR-ENTl Glut	Exc Neuron
+010 IT AON-TT-DP Glut	Exc Neuron
+011 L2 IT ENT-po Glut	Exc Neuron
+012 MEA Slc17a7 Glut	Exc Neuron
+013 COAp Grxcr2 Glut	Exc Neuron
+014 LA-BLA-BMA-PA Glut	Exc Neuron
+015 ENTmv-PA-COAp Glut	Exc Neuron
+016 CA1-ProS Glut	Exc Neuron
+017 CA3 Glut	Exc Neuron
+018 L2 IT PPP-APr Glut	Exc Neuron
+019 L2/3 IT PPP Glut	Exc Neuron
+022 L5 ET CTX Glut	Exc Neuron
+023 SUB-ProS Glut	Exc Neuron
+025 CA2-FC-IG Glut	Exc Neuron
+026 NLOT Rho Glut	Exc Neuron
+027 L6b EPd Glut	Exc Neuron
+028 L6b/CT ENT Glut	Exc Neuron
+029 L6b CTX Glut	Exc Neuron
+030 L6 CT CTX Glut	Exc Neuron
+031 CT SUB Glut	Exc Neuron
+032 L5 NP CTX Glut	Exc Neuron
+033 NP SUB Glut	Exc Neuron
+034 NP PPP Glut	Exc Neuron
+036 HPF CR Glut	Exc Neuron
+037 DG Glut	Exc Neuron
+038 DG-PIR Ex IMN	Exc Neuron
+039 OB Meis2 Thsd7b Gaba	Inh Neuron
+041 OB-in Frmd7 Gaba	Inh Neuron
+046 Vip Gaba	Inh Neuron
+047 Sncg Gaba	Inh Neuron
+048 RHP-COA Ndnf Gaba	Inh Neuron
+049 Lamp5 Gaba	Inh Neuron
+050 Lamp5 Lhx6 Gaba	Inh Neuron
+051 Pvalb chandelier Gaba	Inh Neuron
+052 Pvalb Gaba	Inh Neuron
+053 Sst Gaba	Inh Neuron
+054 STR Prox1 Lhx6 Gaba	Inh Neuron
+056 Sst Chodl Gaba	Inh Neuron
+057 NDB-SI-MA-STRv Lhx8 Gaba	Inh Neuron
+058 PAL-STR Gaba-Chol	Exc Neuron
+059 GPe-SI Sox6 Cyp26b1 Gaba	Inh Neuron
+060 OT D3 Folh1 Gaba	Inh Neuron
+061 STR D1 Gaba	Inh Neuron
+062 STR D2 Gaba	Inh Neuron
+063 STR D1 Sema5a Gaba	Inh Neuron
+064 STR-PAL Chst9 Gaba	Inh Neuron
+069 LSX Nkx2-1 Gaba	Inh Neuron
+070 LSX Prdm12 Slit2 Gaba	Inh Neuron
+071 LSX Prdm12 Zeb2 Gaba	Inh Neuron
+073 MEA-BST Sox6 Gaba	Inh Neuron
+074 MEA-BST Lhx6 Sp9 Gaba	Inh Neuron
+075 MEA-BST Lhx6 Nr2e1 Gaba	Inh Neuron
+076 MEA-BST Lhx6 Nfib Gaba	Inh Neuron
+079 CEA-BST Six3 Cyp26b1 Gaba	Inh Neuron
+080 CEA-AAA-BST Six3 Sp9 Gaba	Inh Neuron
+081 ACB-BST-FS D1 Gaba	Inh Neuron
+082 CEA-BST Ebf1 Pdyn Gaba	Inh Neuron
+083 CEA-BST Rai14 Pdyn Crh Gaba	Inh Neuron
+084 BST-SI-AAA Six3 Slc22a3 Gaba	Inh Neuron
+085 SI-MPO-LPO Lhx8 Gaba	Inh Neuron
+089 PVR Six3 Sox3 Gaba	Inh Neuron
+093 RT-ZI Gnb3 Gaba	Inh Neuron
+095 DMH Prdm13 Gaba	Inh Neuron
+097 PVHd-SBPV Six3 Prox1 Gaba	Inh Neuron
+098 AHN-SBPV-PVHd Pdrm12 Gaba	Inh Neuron
+100 AHN Onecut3 Gaba	Inh Neuron
+101 ZI Pax6 Gaba	Inh Neuron
+102 DMH-LHA Gsx1 Gaba	Inh Neuron
+103 PVHd-DMH Lhx6 Gaba	Inh Neuron
+104 TU-ARH Otp Six6 Gaba	Inh Neuron
+106 PVpo-VMPO-MPN Hmx2 Gaba	Inh Neuron
+107 DMH Hmx2 Gaba	Inh Neuron
+108 ARH-PVp Tbx3 Gaba	Inh Neuron
+109 LGv-ZI Otx2 Gaba	Inh Neuron
+112 GPi Tbr1 Cngb3 Gaba-Glut	Inh Neuron
+113 MEA-COA-BMA Ccdc42 Glut	Exc Neuron
+114 COAa-PAA-MEA Barhl2 Glut	Exc Neuron
+115 MS-SF Bsx Glut	Exc Neuron
+118 ADP-MPO Trp73 Glut	Exc Neuron
+119 SI-MA-LPO-LHA Skor1 Glut	Exc Neuron
+120 MEA Otp Foxp2 Glut	Exc Neuron
+121 MEA-BST Otp Zic2 Glut	Exc Neuron
+122 LHA-MEA Otp Glut	Exc Neuron
+123 DMH Nkx2-4 Glut	Exc Neuron
+125 DMH Hmx2 Glut	Exc Neuron
+126 ARH-PVp Tbx3 Glut	Exc Neuron
+127 DMH-LHA Vgll2 Glut	Exc Neuron
+128 VMH Fezf1 Glut	Exc Neuron
+129 VMH Nr5a1 Glut	Exc Neuron
+130 LHA Pmch Glut	Exc Neuron
+131 LHA-AHN-PVH Otp Trh Glut	Exc Neuron
+132 AHN-RCH-LHA Otp Fezf1 Glut	Exc Neuron
+133 PVH-SO-PVa Otp Glut	Exc Neuron
+134 PH-ant-LHA Otp Bsx Glut	Exc Neuron
+135 STN-PSTN Pitx2 Glut	Exc Neuron
+136 PMv-TMv Pitx2 Glut	Exc Neuron
+138 PH Pitx2 Glut	Exc Neuron
+139 PH-LHA Foxb1 Glut	Exc Neuron
+140 PMd-LHA Foxb1 Glut	Exc Neuron
+141 PH-SUM Foxa1 Glut	Exc Neuron
+143 MM-ant Foxb1 Glut	Exc Neuron
+144 MM Foxb1 Glut	Exc Neuron
+148 AV Col27a1 Glut	Exc Neuron
+149 PVT-PT Ntrk1 Glut	Exc Neuron
+150 CM-IAD-CL-PCN Sema5b Glut	Exc Neuron
+151 TH Prkcd Grin2c Glut	Exc Neuron
+152 RE-Xi Nox4 Glut	Exc Neuron
+154 PF Fzd5 Glut	Exc Neuron
+155 PRC-PAG Pax6 Glut	Exc Neuron
+156 MB-ant-ve Dmrta2 Glut	Exc Neuron
+159 IF-RL-CLI-PAG Foxa1 Glut	Exc Neuron
+165 PAG-MRN Pou3f1 Glut	Exc Neuron
+166 MRN Pou3f1 C1ql4 Glut	Exc Neuron
+167 PRC-PAG Tcf7l2 Irx2 Glut	Exc Neuron
+168 SPA-SPFm-SPFp-POL-PIL-PoT Sp9 Glut	Exc Neuron
+169 PAG-SC Pou4f1 Zic1 Glut	Exc Neuron
+170 PAG-MRN Tfap2b Glut	Exc Neuron
+171 PAG Pou4f1 Bnc2 Glut	Exc Neuron
+172 PAG Pou4f1 Ebf2 Glut	Exc Neuron
+176 SCig Foxb1 Glut	Exc Neuron
+180 SCiw Pitx2 Glut	Exc Neuron
+184 PAG Tcf24 Glut	Exc Neuron
+190 ND-INC Foxd2 Glut	Exc Neuron
+195 SNr-VTA Pax5 Npas1 Gaba	Inh Neuron
+197 SNr Six3 Gaba	Inh Neuron
+202 PRT Tcf7l2 Gaba	Inh Neuron
+203 LGv-SPFp-SPFm Nkx2-2 Tcf7l2 Gaba	Inh Neuron
+206 SCm-PAG Cdh23 Gaba	Inh Neuron
+210 PRT Mecom Gaba	Inh Neuron
+215 SNc-VTA-RAmb Foxa1 Dopa	Exc Neuron
+220 PB Pax5 Glut	Exc Neuron
+222 PB Evx2 Glut	Exc Neuron
+228 PSV Pvalb Lhx2 Glut	Exc Neuron
+231 IPN-LDT Vsx2 Nkx6-1 Glut	Exc Neuron
+243 PGRN-PARN-MDRN Hoxb5 Glut	Exc Neuron
+251 NTS Dbh Glut	Exc Neuron
+254 VCO Mafa Meis2 Glut	Exc Neuron
+264 PRNc Otp Gly-Gaba	Inh Neuron
+268 CS-PRNr-DR En1 Sox2 Gaba	Inh Neuron
+283 PRP Otp Gly-Gaba	Inh Neuron
+285 MY Lhx1 Gly-Gaba	Inh Neuron
+287 MV-SPIV-PRP Dmbx1 Gly-Gaba	Inh Neuron
+312 CBX MLI Cdh22 Gaba	Inh Neuron
+318 Astro-NT NN	Astrocyte
+319 Astro-TE NN	Astrocyte
+321 Astroependymal NN	Astrocyte
+326 OPC NN	OPC
+327 Oligo NN	Oligodendrocyte
+329 ABC NN	Vascular
+330 VLMC NN	Vascular
+331 Peri NN	Vascular
+332 SMC NN	Vascular
+333 Endo NN	Vascular
+334 Microglia NN	Microglia/Immune
+335 BAM NN	Microglia/Immune
+337 DC NN	Microglia/Immune
