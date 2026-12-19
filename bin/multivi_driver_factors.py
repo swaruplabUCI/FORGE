@@ -25,6 +25,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import forge_plot_style as fps  # noqa: E402  (print-size house style; bin/forge_plot_style.py)
+fps.apply()
 from scipy.stats import pearsonr
 from scvi.model import MULTIVI
 
@@ -329,59 +333,62 @@ def compare_with_mofa(mdata, mofa_mudata_path, n_latent):
 # ---------------------------------------------------------------------------
 
 def plot_modality_specificity(spec_df, output_dir):
-    """Bar chart: RNA vs ATAC importance per latent dimension."""
-    fig, ax = plt.subplots(figsize=(14, 5))
-
+    """Bar chart: RNA vs ATAC importance per latent dimension (print size)."""
+    n = len(spec_df)
+    fig, ax = fps.figure(max(40, 3.2 * n), 28)
     x = spec_df["dim"].values
-    width = 0.35
-
-    colors_rna = ["steelblue" if c != "RNA-dominant" else "darkblue" for c in spec_df["classification"]]
-    colors_atac = ["coral" if c != "ATAC-dominant" else "darkred" for c in spec_df["classification"]]
-
-    ax.bar(x - width / 2, spec_df["rna_fraction"], width, label="RNA", color="steelblue")
-    ax.bar(x + width / 2, spec_df["atac_fraction"], width, label="ATAC", color="coral")
-
-    ax.set_xlabel("Latent Dimension")
-    ax.set_ylabel("Relative Importance")
-    ax.set_title("MultiVI Latent Dimension Modality Specificity")
-    ax.set_xticks(x)
-    ax.legend()
-    ax.axhline(y=0.5, color="gray", ls="--", alpha=0.3)
-
-    # Add classification labels
+    width = 0.38
+    ax.bar(x - width / 2, spec_df["rna_fraction"], width, label="RNA", color="#4878CF", linewidth=0)
+    ax.bar(x + width / 2, spec_df["atac_fraction"], width, label="ATAC", color="#E07B39", linewidth=0)
+    ax.axhline(y=0.5, color="#9E9E9E", ls="--", lw=0.5)
     for _, row in spec_df.iterrows():
-        label = row["classification"][0]  # R, A, or S
         ax.text(row["dim"], max(row["rna_fraction"], row["atac_fraction"]) + 0.02,
-                label, ha="center", fontsize=7, color="gray")
-
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "latent_dim_modality_specificity.pdf"), dpi=150)
-    plt.close()
+                row["classification"][0], ha="center", fontsize=fps.FS_ANNOT, color="#555555")
+    ax.set_xticks(x)
+    ax.set(xlabel="MultiVI latent dimension", ylabel="Relative importance")
+    ax.legend(loc="upper right", ncol=2)
+    fps.finish(ax, "MultiVI latent-dimension modality specificity")
+    fps.save(fig, os.path.join(output_dir, "latent_dim_modality_specificity"))
 
 
 def plot_mofa_comparison(corr_matrix, output_dir):
-    """Heatmap of MultiVI dim vs MOFA factor correlations."""
+    """MultiVI dim x MOFA+ factor Pearson r on cell loadings (print size).
+    Also writes the matrix itself (multivi_mofa_factor_correlation.csv), the source data."""
     n_latent, n_mofa = corr_matrix.shape
-
-    fig, ax = plt.subplots(figsize=(max(8, n_mofa * 0.6), max(6, n_latent * 0.4)))
-    sns.heatmap(
-        corr_matrix,
-        xticklabels=[f"MOFA F{j+1}" for j in range(n_mofa)],
-        yticklabels=[f"MVI z{i+1}" for i in range(n_latent)],
-        cmap="RdBu_r", center=0, vmin=-1, vmax=1,
-        annot=True, fmt=".2f", ax=ax,
-    )
-    ax.set_title("MultiVI Latent Dims vs MOFA+ Factors\n(Pearson r on cell loadings)")
-    ax.set_xlabel("MOFA+ Factor")
-    ax.set_ylabel("MultiVI Dimension")
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, "multivi_mofa_factor_correlation.pdf"), dpi=150)
-    plt.close()
+    rows = [f"z{i+1}" for i in range(n_latent)]
+    cols = [f"F{j+1}" for j in range(n_mofa)]
+    pd.DataFrame(corr_matrix, index=[f"MVI {r}" for r in rows], columns=[f"MOFA {c}" for c in cols]) \
+        .to_csv(os.path.join(output_dir, "multivi_mofa_factor_correlation.csv"))
+    fig, ax = fps.figure(4.2 * n_mofa, 4.2 * n_latent)
+    im = ax.imshow(corr_matrix, cmap="RdBu_r", vmin=-1, vmax=1, aspect="auto", interpolation="nearest")
+    for i in range(n_latent):
+        for j in range(n_mofa):
+            v = corr_matrix[i, j]
+            if abs(v) >= 0.3:                    # print only |r| >= 0.3; full matrix is in the CSV
+                ax.text(j, i, f"{v:.1f}".replace("0.", "."), ha="center", va="center",
+                        fontsize=fps.FS_ANNOT - 1, color="white" if abs(v) > 0.65 else "black")
+    ax.set_xticks(range(n_mofa))
+    ax.set_xticklabels(cols, rotation=90)
+    ax.set_yticks(range(n_latent))
+    ax.set_yticklabels(rows)
+    ax.set(xlabel="MOFA+ factor", ylabel="MultiVI latent dimension")
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    fps.colorbar(fig, im, ax, "Pearson r (cell loadings); |r| \u2265 0.3 printed", ticks=[-1, 0, 1])
+    fps.finish(ax, "MultiVI dims vs MOFA+ factors")
+    fps.save(fig, os.path.join(output_dir, "multivi_mofa_factor_correlation"))
 
 
 def plot_top_features_heatmap(W, var_names, n_latent, n_top, modality, output_dir):
-    """Heatmap of top features per latent dimension."""
-    # Collect top features across all dims
+    """Top driver features per latent dimension (print size).
+
+    Feature selection is unchanged: union of the top-n |r| per dimension, capped at the 200
+    most variable across dimensions. Rows are ordered by hierarchical clustering (average
+    linkage, correlation distance) so per-dimension feature blocks are visible; values unchanged.
+    """
+    from scipy.cluster.hierarchy import leaves_list, linkage
+
     top_features = set()
     for d in range(n_latent):
         top_idx = np.argsort(np.abs(W[:, d]))[-n_top:]
@@ -389,26 +396,37 @@ def plot_top_features_heatmap(W, var_names, n_latent, n_top, modality, output_di
 
     top_features = sorted(top_features)
     if len(top_features) > 200:
-        # Limit to most variable across dims
         var_across_dims = np.std(np.abs(W[top_features]), axis=1)
         keep = np.argsort(var_across_dims)[-200:]
         top_features = [top_features[i] for i in keep]
 
-    W_sub = W[top_features]
-    labels = var_names[top_features] if len(top_features) <= 50 else False
+    W_sub = np.asarray(W[top_features], dtype=float)
+    if len(top_features) > 2:
+        Z = linkage(np.nan_to_num(W_sub), method="average", metric="correlation")
+        order = leaves_list(Z)
+        W_sub = W_sub[order]
+        top_features = [top_features[i] for i in order]
+    show_names = len(top_features) <= 60
+    vmax = float(np.nanmax(np.abs(W_sub))) if W_sub.size else 1.0
 
-    fig, ax = plt.subplots(figsize=(12, max(6, len(top_features) * 0.1)))
-    sns.heatmap(
-        W_sub, cmap="RdBu_r", center=0,
-        xticklabels=[f"z{d+1}" for d in range(n_latent)],
-        yticklabels=labels,
-        ax=ax,
-    )
-    ax.set_title(f"Top Driver Features ({modality.upper()})")
-    ax.set_xlabel("Latent Dimension")
-    plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, f"driver_features_heatmap_{modality}.pdf"), dpi=150)
-    plt.close()
+    fig, ax = fps.figure(max(40, 3.2 * n_latent), (1.6 if show_names else 0.45) * len(top_features))
+    im = ax.imshow(W_sub, cmap="RdBu_r", vmin=-vmax, vmax=vmax, aspect="auto",
+                   interpolation="nearest", rasterized=True)
+    ax.set_xticks(range(n_latent))
+    ax.set_xticklabels([f"z{d+1}" for d in range(n_latent)], rotation=90)
+    if show_names:
+        ax.set_yticks(range(len(top_features)))
+        ax.set_yticklabels(np.asarray(var_names)[top_features])
+    else:
+        ax.set_yticks([])
+    kind = "genes" if modality == "rna" else "peaks"
+    ax.set(xlabel="MultiVI latent dimension", ylabel=f"Top driver {kind} (n={len(top_features)})")
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    fps.colorbar(fig, im, ax, "Pearson r (latent dim vs feature)", fraction=0.05)
+    fps.finish(ax, f"Top driver features ({modality.upper()})")
+    fps.save(fig, os.path.join(output_dir, f"driver_features_heatmap_{modality}"))
 
 
 # ---------------------------------------------------------------------------

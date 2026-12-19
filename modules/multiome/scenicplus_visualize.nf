@@ -27,9 +27,11 @@ process SCENICPLUS_VISUALIZE {
     path "eregulon_top_per_celltype.png",    emit: top_per_celltype,   optional: true
     path "tf_target_summary.png",            emit: tf_summary,         optional: true
     path "*.pdf",                            emit: pdfs,               optional: true
+    path "*.svg",                            emit: svgs,               optional: true
 
     script:
     """
+    # plot-style: forge_plot_style v1 (2026-12-18). Changing this line forces a re-render on -resume.
     export HDF5_USE_FILE_LOCKING=FALSE
 
     python ${projectDir}/bin/plot_scenicplus_results.py \\

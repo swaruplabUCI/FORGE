@@ -64,7 +64,7 @@ def rcparams() -> dict:
         "savefig.bbox": "tight",
         "savefig.pad_inches": 0.01,
         "savefig.dpi": 600,                      # raster layers (rasterized=True scatters / images)
-        "savefig.transparent": True,
+        "savefig.transparent": False,            # cnsplots default is True; white previews read better
         "axes.titlesize": FS_TITLE,
         "axes.titleweight": "bold",
         "axes.titlelocation": "center",

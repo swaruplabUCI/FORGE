@@ -30,6 +30,10 @@ matplotlib.use('Agg')
 
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import forge_plot_style as fps  # noqa: E402  (print-size house style; bin/forge_plot_style.py)
+fps.apply()
 import numpy as np
 import pandas as pd
 import scanpy as sc
@@ -77,37 +81,57 @@ def compute_rss(auc_matrix, cell_type_labels):
     return rss_df.astype(float)
 
 
+def _eregulon_label(name):
+    """'ATF3_direct_+/+_(1212g)' -> 'ATF3 (1212g)', the published Fig 2E label (the old code
+    dropped the closing parenthesis). The sign class (+/+, -/+ ...) is deliberately not shown."""
+    tf = name.split('_')[0]
+    return f"{tf} ({name.split('(')[1].rstrip(')')})" if '(' in name else tf
+
+
 def plot_rss_heatmap(rss_df, top_n=10, save_path=None, dpi=200):
-    """Plot RSS heatmap showing top N most specific eRegulons per cell type."""
-    # Select top N per cell type
+    """RSS heatmap of the top-N most specific eRegulons per cell type, drawn at print size.
+
+    Rows are ordered diagonally: each eRegulon sits under the cell type where its RSS
+    peaks (columns in their given order), most specific first. Same selection as before
+    (union of the top N per cell type); only order, labels and layout changed.
+    Writes save_path (.png) plus .pdf and .svg (editable text).
+    """
     top_regulons = set()
     for ct in rss_df.columns:
-        top = rss_df[ct].nlargest(top_n).index.tolist()
-        top_regulons.update(top)
-
+        top_regulons.update(rss_df[ct].nlargest(top_n).index.tolist())
     rss_top = rss_df.loc[sorted(top_regulons)]
 
-    # Extract TF name from eRegulon name (e.g., "ATF3_direct_+/+_(1212g)" -> "ATF3")
-    tf_labels = [r.split('_')[0] for r in rss_top.index]
-    rss_top.index = [f"{tf} ({r.split('(')[1].rstrip(')')}" if '(' in r else tf
-                     for tf, r in zip(tf_labels, rss_top.index)]
+    # diagonal order: by argmax column position, then by peak RSS descending
+    col_pos = {c: i for i, c in enumerate(rss_top.columns)}
+    peak_ct = rss_top.idxmax(axis=1)
+    order = (pd.DataFrame({'pos': peak_ct.map(col_pos), 'peak': rss_top.max(axis=1)})
+             .sort_values(['pos', 'peak'], ascending=[True, False]).index)
+    rss_top = rss_top.loc[order]
+    rss_top.index = [_eregulon_label(r) for r in rss_top.index]
 
-    fig, ax = plt.subplots(figsize=(max(10, len(rss_top.columns) * 1.2),
-                                     max(8, len(rss_top) * 0.35)))
-    im = ax.imshow(rss_top.values, aspect='auto', cmap='YlOrRd')
-    ax.set_xticks(range(len(rss_top.columns)))
-    ax.set_xticklabels(rss_top.columns, rotation=45, ha='right', fontsize=9)
-    ax.set_yticks(range(len(rss_top)))
-    ax.set_yticklabels(rss_top.index, fontsize=8)
-    ax.set_title(f'eRegulon Specificity Score (top {top_n} per cell type)', fontsize=14, fontweight='bold')
-    plt.colorbar(im, ax=ax, label='RSS', shrink=0.5)
-    plt.tight_layout()
+    n_row, n_col = rss_top.shape
+    col_mm = 3.2 if n_col <= 40 else 1.8            # 155 Allen types still get readable 4 pt labels
+    row_mm = 2.3
+    fig, ax = fps.figure(max(20, col_mm * n_col), row_mm * n_row)
+    im = ax.imshow(rss_top.values, aspect='auto', cmap='YlOrRd', interpolation='nearest')
+    ax.set_xticks(range(n_col))
+    ax.set_xticklabels(rss_top.columns, rotation=60, ha='right', rotation_mode='anchor',
+                       fontsize=fps.FS_TICK if n_col <= 40 else 4)
+    ax.set_yticks(range(n_row))
+    ax.set_yticklabels(rss_top.index, fontsize=fps.FS_TICK if n_row <= 60 else 4)
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    fps.colorbar(fig, im, ax, label='RSS (1 \u2212 Jensen\u2013Shannon distance)',
+                 fraction=max(0.01, min(0.05, 6 / max(col_mm * n_col, 1))))
+    fps.finish(ax, f'eRegulon specificity (top {top_n} per cell type; n={n_row})')
 
     if save_path:
-        fig.savefig(save_path, dpi=dpi, bbox_inches='tight', facecolor='white')
-        fig.savefig(save_path.replace('.png', '.pdf'), dpi=dpi, bbox_inches='tight', facecolor='white')
-        print(f"  Saved RSS heatmap: {save_path}")
-    plt.close(fig)
+        stem = save_path[:-4] if save_path.endswith('.png') else save_path
+        fps.save(fig, stem)
+        print(f"  Saved RSS heatmap: {stem}.{{png,pdf,svg}}")
+    else:
+        plt.close(fig)
     return rss_top
 
 

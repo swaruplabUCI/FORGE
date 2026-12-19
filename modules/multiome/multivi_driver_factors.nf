@@ -1,7 +1,7 @@
 process MULTIVI_DRIVER_FACTORS {
     tag "MultiVI_driver_factors"
     label 'process_high_memory'
-    publishDir "${params.outdir}/multiome/multivi/driver_factors", mode: 'copy'
+    publishDir "${params.outdir}/multiome/multivi/driver_factors", mode: 'copy', overwrite: true
 
     input:
     path mudata_integrated   // MultiVI-integrated MuData
@@ -15,10 +15,13 @@ process MULTIVI_DRIVER_FACTORS {
     path "driver_factors/modality_specificity.csv", emit: specificity
     path "driver_factors/driver_factors_summary.json", emit: summary
     path "driver_factors/*.pdf", emit: plots
+    path "driver_factors/*.{svg,png}", emit: plot_previews, optional: true
+    path "driver_factors/multivi_mofa_factor_correlation.csv", emit: mofa_correlation, optional: true
 
     script:
     def mofa_arg = mofa_mudata.name != 'NO_MOFA' ? "--mofa_mudata ${mofa_mudata}" : ""
     """
+    # plot-style: forge_plot_style v1 (2026-12-18). Changing this line forces a re-render on -resume.
     python ${projectDir}/bin/multivi_driver_factors.py \
         --mudata ${mudata_integrated} \
         --model_dir ${multivi_model} \
