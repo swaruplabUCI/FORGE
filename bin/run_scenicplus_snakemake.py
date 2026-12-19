@@ -287,6 +287,19 @@ def _auto_detect_bc_transform(cistopic_path, rna_path, logger):
             logger.info(f"  Using bc_transform_func (RNA->ATAC): {func}")
             return func
 
+    # Detect 10x 'BARCODE-<gem>-SAMPLE' (ATAC fragments keep the GEM well, e.g. "-1") vs
+    # 'SAMPLE:BARCODE' (RNA, GEM well stripped). Only one GEM-well value is supported.
+    import re as _re
+    gem = {m.group(2) for m in (_re.match(r"^(.+)-(\d+)-([^-]+)$", b) for b in ct.cell_names) if m}
+    if len(gem) == 1 and ":" in rna_bcs[0]:
+        g = gem.pop()
+        func = f"lambda x: x.split(':', 1)[1] + '-{g}-' + x.split(':', 1)[0]"
+        overlap = len({eval(func)(b) for b in rna_set if ":" in b} & atac_set)
+        if overlap > 0:
+            logger.info(f"  Detected BARCODE-{g}-SAMPLE (ATAC) vs SAMPLE:BARCODE (RNA) ({overlap} overlap)")
+            logger.info(f"  Using bc_transform_func (RNA->ATAC): {func}")
+            return func
+
     # Detect 'SAMPLE:BARCODE' (ATAC) vs 'BARCODE-SAMPLE' (RNA) — reverse case
     if ":" in atac_bcs[0] and "-" in rna_bcs[0]:
         test_transform = lambda x: x.split(":", 1)[1] + "-" + x.split(":", 1)[0]

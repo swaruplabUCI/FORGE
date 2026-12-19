@@ -19,6 +19,9 @@ def _key_candidates(meta):
         sid = meta["sample_id"].astype(str)
         cands["barcode-sample_id"] = (bc + "-" + sid).values
         cands["barcode___sample_id"] = (bc + "___" + sid).values
+        bc_nogem = bc.str.replace(r"-\d+$", "", regex=True)          # "ACGT-1" -> "ACGT"; BD "30848699" unchanged
+        if not bc_nogem.equals(bc):
+            cands["barcode(no GEM well)-sample_id"] = (bc_nogem + "-" + sid).values
     cands["barcode"] = bc.values
     return cands
 

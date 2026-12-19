@@ -86,8 +86,10 @@ def main():
         )
         merged_barcodes = cistopic_obj.cell_data["barcode"].astype(str).tolist() \
             if "barcode" in cistopic_obj.cell_data.columns else None
+        # Names are "<barcode>-<sample_id>"; the barcode itself may contain "-" (10x "ACGT-1"),
+        # so compare by prefix rather than by the first "-"-delimited token.
         aligned = merged_barcodes is not None and all(
-            name.split("-", 1)[0] == bc
+            name.startswith(bc + "-")
             for name, bc in zip(original_cell_names, merged_barcodes))
         if len(original_cell_names) != len(cistopic_obj.cell_names):
             logger.warning(

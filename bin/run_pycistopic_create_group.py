@@ -135,27 +135,31 @@ def main():
             .to_pandas()
             .set_index("CB")
         )
-        # Normalize barcodes to the base form used by pycisTopic QC stats.
-        # pycisTopic QC runs with split_pattern="-", so the CB in the stats parquet
-        # is always the first hyphen-delimited segment of the raw fragment barcode.
-        #
-        # Cell metadata → base barcode:
-        #   BD numeric:  "30848699"              → "30848699"   (str cast, no "-")
-        #   10x style:   "ACGT…-sample_id"       → "ACGT…"      (strip suffix, then split)
-        #   10x PBMC:    "ACGT…-1-sample_id"     → "ACGT…"      (strip suffix "→-1", split)
-        #
-        # valid_bc is passed in base-barcode form; create_cistopic_object_from_fragments
-        # also applies split_pattern="-" to fragment barcodes before matching.
-        bc_base = []
+        # Match each metadata barcode to the CB in the QC-stats parquet. `pycistopic qc` keeps the
+        # fragment-file barcode VERBATIM, and create_cistopic_object_from_fragments filters fragments
+        # by exact name against valid_bc / metrics.index, so valid_bc must be in fragment-file form:
+        #   BD numeric:        metadata "30848699"            -> CB "30848699"
+        #   10x, no GEM well:  metadata "ACGT…(-sample_id)"   -> CB "ACGT…"      (AD_Mm_10X)
+        #   10x, GEM well:     metadata "ACGT…-1"             -> CB "ACGT…-1"    (PBMC_Hs_10X)
+        # The exact form is tried first; the part before the first "-" is the fallback (the only
+        # form tried before 2026-12-18, which matched 0 cells when the fragments carry "-1").
+        # Resulting cell names are "<CB>-<sample_id>" ("ACGT…-1-10k_PBMC" for 10x with a GEM
+        # well, as pycisTopic's own split_pattern="-" handling expects).
+        stats_idx = stats_df.index
+        bc_passing, n_exact, n_base = [], 0, 0
         for bc in sample_barcodes:
             bc = str(bc)
             if bc.endswith(f'-{sid}'):
                 bc = bc[:-(len(sid) + 1)]
-            bc_base.append(bc.split('-')[0])
-
-        bc_passing = [bc for bc in bc_base if bc in stats_df.index]
-        logger.info("  %s: %d/%d group barcodes found in QC stats.",
-                    sid, len(bc_passing), len(sample_barcodes))
+            if bc in stats_idx:
+                bc_passing.append(bc); n_exact += 1
+            elif bc.split('-')[0] in stats_idx:
+                bc_passing.append(bc.split('-')[0]); n_base += 1
+        if len(set(bc_passing)) != len(bc_passing):
+            raise ValueError(f"{sid}: {len(bc_passing) - len(set(bc_passing))} metadata barcodes collapse onto "
+                             "the same QC-stats barcode; refusing to build an object with duplicated cells.")
+        logger.info("  %s: %d/%d group barcodes found in QC stats (%d exact, %d after stripping at the first '-').",
+                    sid, len(bc_passing), len(sample_barcodes), n_exact, n_base)
 
         if len(bc_passing) == 0:
             logger.warning("  %s: 0 barcodes after QC-stats intersection — skipping.", sid)
