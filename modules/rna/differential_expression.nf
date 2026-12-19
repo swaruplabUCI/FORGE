@@ -118,7 +118,6 @@ process CREATE_VOLCANO_PLOTS {
 
 process RUN_GO_ENRICHMENT {
     label 'process_medium'
-    maxForks 3  // Throttle to avoid EnrichR API rate limit (429)
     publishDir "${params.outdir}/rna_differential/go_enrichment", mode: 'copy'
 
     input:

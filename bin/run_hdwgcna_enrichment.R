@@ -17,14 +17,18 @@
 #     --output_prefix enrichment
 # ===========================================================================
 
+# Offline Enrichr helpers (bin/forge_enrichr_local.R): baked gene-set libraries, and loading hdWGCNA
+# without attaching enrichR (enrichR's attach hook makes 6 web requests; a failure kills the load).
+.forge_self <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)[1])
+source(file.path(dirname(normalizePath(.forge_self)), "forge_enrichr_local.R"))
+
 suppressPackageStartupMessages({
     library(Seurat)
     library(tidyverse)
     library(cowplot)
     library(patchwork)
     library(WGCNA)
-    library(hdWGCNA)
-    library(enrichR)
+    forge_library_hdwgcna()   # = library(hdWGCNA) minus attaching enrichR
     library(igraph)
     library(optparse)
 })
@@ -59,10 +63,14 @@ cat(sprintf("Total genes in modules: %d\n", nrow(modules)))
 # --- Step 1: Enrichr -------------------------------------------------------
 cat("Running Enrichr enrichment analysis...\n")
 
-tryCatch({
-    dbs <- c('GO_Biological_Process_2023', 'GO_Cellular_Component_2023', 'GO_Molecular_Function_2023')
+# Fail here, outside the tryCatch below, if a library is missing (it would otherwise be skipped quietly).
+ENRICHR_DBS <- c('GO_Biological_Process_2023', 'GO_Cellular_Component_2023', 'GO_Molecular_Function_2023')
+invisible(lapply(ENRICHR_DBS, forge_read_gmt))
 
-    seurat_obj <- RunEnrichr(seurat_obj, dbs = dbs, max_genes = 100)
+tryCatch({
+    dbs <- ENRICHR_DBS
+
+    seurat_obj <- forge_run_enrichr(seurat_obj, dbs = dbs, max_genes = 100)
     enrich_df <- GetEnrichrTable(seurat_obj)
 
     write.csv(enrich_df, "enrichr_results.csv", row.names = FALSE)
@@ -90,7 +98,7 @@ tryCatch({
 
 }, error = function(e) {
     cat(sprintf("Enrichr failed: %s\n", e$message))
-    cat("This may be due to network issues with the Enrichr API.\n")
+    cat("Offline Enrichr (bin/forge_enrichr_local.R) failed while computing or plotting.\n")
 })
 
 # --- Step 2: Module Network Plots -------------------------------------------

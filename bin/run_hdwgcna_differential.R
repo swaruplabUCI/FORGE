@@ -21,13 +21,18 @@
 #     --output_prefix hdwgcna_diff
 # ===========================================================================
 
+# Offline Enrichr helpers (bin/forge_enrichr_local.R): baked gene-set libraries, and loading hdWGCNA
+# without attaching enrichR (enrichR's attach hook makes 6 web requests; a failure kills the load).
+.forge_self <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)[1])
+source(file.path(dirname(normalizePath(.forge_self)), "forge_enrichr_local.R"))
+
 suppressPackageStartupMessages({
     library(Seurat)
     library(tidyverse)
     library(cowplot)
     library(patchwork)
     library(WGCNA)
-    library(hdWGCNA)
+    forge_library_hdwgcna()   # = library(hdWGCNA) minus attaching enrichR
     library(optparse)
 })
 
@@ -249,10 +254,14 @@ cat("Running enrichment on significant DME modules...\n")
 
 dir.create("enrichment_results", recursive = TRUE, showWarnings = FALSE)
 
+# Fail here, outside the tryCatch below, if a library is missing (it would otherwise be skipped quietly).
+ENRICHR_DBS <- c('GO_Biological_Process_2023', 'GO_Cellular_Component_2023', 'GO_Molecular_Function_2023')
+invisible(lapply(ENRICHR_DBS, forge_read_gmt))
+
 tryCatch({
     # Run Enrichr on all modules
-    dbs <- c('GO_Biological_Process_2023', 'GO_Cellular_Component_2023', 'GO_Molecular_Function_2023')
-    seurat_obj <- RunEnrichr(seurat_obj, dbs = dbs, max_genes = 100)
+    dbs <- ENRICHR_DBS
+    seurat_obj <- forge_run_enrichr(seurat_obj, dbs = dbs, max_genes = 100)
     enrich_df <- GetEnrichrTable(seurat_obj)
 
     write.csv(enrich_df, file.path("enrichment_results", paste0("enrichr_all_", safe_cell_type, ".csv")),

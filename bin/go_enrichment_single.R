@@ -9,9 +9,12 @@ if (length(args) != 1) {
 INPUT_FILE <- args[1]
 
 suppressPackageStartupMessages({
-  library(enrichR)
   library(tidyverse)
 })
+
+# Offline Enrichr: gene-set libraries baked into the container (bin/forge_enrichr_local.R).
+.forge_self <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)[1])
+source(file.path(dirname(normalizePath(.forge_self)), "forge_enrichr_local.R"))
 
 # Configuration
 P_VALUE_CUTOFF <- 0.05
@@ -20,7 +23,8 @@ TOP_N_ENRICHMENT <- 10
 ENRICHMENT_PLOT_WIDTH <- 10
 ENRICHMENT_PLOT_HEIGHT <- 8
 
-# EnrichR databases (species-dependent - add logic here)
+# Enrichr libraries, read from the container's baked GMTs (forge_enrichr_local.R).
+# Kept as before for all species: Enrichr matches mouse symbols case-insensitively.
 ENRICHR_DBS <- c(
   'GO_Biological_Process_2023',
   'GO_Cellular_Component_2023',
@@ -65,36 +69,15 @@ wrapText <- function(x, len) {
   sapply(x, function(y) paste(strwrap(y, len), collapse = "\n"), USE.NAMES = FALSE)
 }
 
-# Function to run enrichR analysis with retry on rate limit
+# Run offline Enrichr on one gene list and write tables + bar plots (max_retries is unused; kept for the call signature)
 run_enrichr_analysis <- function(gene_list, output_prefix, title_prefix, max_retries = 3) {
   if(length(gene_list) == 0) {
     cat("No genes for", title_prefix, "- skipping\n")
     return(NULL)
   }
 
-  # Run enrichR with retry on rate limit (429)
-  enriched <- NULL
-  for (attempt in 1:max_retries) {
-    enriched <- tryCatch(enrichr(gene_list, ENRICHR_DBS), error = function(e) NULL)
-    # Check if result looks valid (has expected columns)
-    if (!is.null(enriched) && length(enriched) > 0 &&
-        "Adjusted.P.value" %in% colnames(enriched[[1]])) {
-      break
-    }
-    cat(sprintf("  EnrichR attempt %d/%d returned malformed results, retrying in %ds...\n",
-                attempt, max_retries, attempt * 30))
-    Sys.sleep(attempt * 30)
-  }
-
-  # Final validation — if still malformed, write summary and exit gracefully
-  if (is.null(enriched) || length(enriched) == 0 ||
-      !"Adjusted.P.value" %in% colnames(enriched[[1]])) {
-    cat("  WARNING: EnrichR API returned invalid results after", max_retries,
-        "attempts — skipping", title_prefix, "\n")
-    writeLines(paste("EnrichR failed for", title_prefix, "- API rate limit or unavailable"),
-               file.path(output_dir, paste0(output_prefix, "_summary.txt")))
-    return(NULL)
-  }
+  # Offline Enrichr (baked libraries). No retry loop: there is no network call to retry.
+  enriched <- forge_enrichr(gene_list, ENRICHR_DBS)
 
   # Save results
   for(i in seq_along(ENRICHR_DBS)) {
@@ -146,13 +129,16 @@ run_enrichr_analysis <- function(gene_list, output_prefix, title_prefix, max_ret
   return(enriched)
 }
 
+# Fail early if a library is missing from the container.
+invisible(lapply(ENRICHR_DBS, forge_read_gmt))
+
 # Run enrichment
 if (length(up_genes) > 0) {
-  run_enrichr_analysis(up_genes, paste0(base_name, "_UP"), "Upregulated")
+  invisible(run_enrichr_analysis(up_genes, paste0(base_name, "_UP"), "Upregulated"))
 }
 
 if (length(down_genes) > 0) {
-  run_enrichr_analysis(down_genes, paste0(base_name, "_DOWN"), "Downregulated")
+  invisible(run_enrichr_analysis(down_genes, paste0(base_name, "_DOWN"), "Downregulated"))
 }
 
 cat(" GO enrichment complete\n")

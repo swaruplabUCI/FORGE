@@ -1,13 +1,18 @@
 #!/usr/bin/env Rscript
 # hdWGCNA single cell-type analysis - RDS-based
 
+# Offline Enrichr helpers (bin/forge_enrichr_local.R): baked gene-set libraries, and loading hdWGCNA
+# without attaching enrichR (enrichR's attach hook makes 6 web requests; a failure kills the load).
+.forge_self <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)[1])
+source(file.path(dirname(normalizePath(.forge_self)), "forge_enrichr_local.R"))
+
 suppressPackageStartupMessages({
     library(Seurat)
     library(tidyverse)
     library(cowplot)
     library(patchwork)
     library(WGCNA)
-    library(hdWGCNA)
+    forge_library_hdwgcna()   # = library(hdWGCNA) minus attaching enrichR
     library(ggrepel)
     library(gtools)
     library(ggpubr)
