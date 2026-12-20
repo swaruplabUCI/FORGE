@@ -8,12 +8,14 @@ per cell type, separately for gain and loss directions. Reads:
   - peaks_annotated.tsv (peak_id, peakType) from annotate_peak_types.py
 
 Outputs:
-  da_peak_breakdown.{pdf,png}
+  da_peak_breakdown.{pdf,png,svg}   (print-size house style, bin/forge_plot_style.py)
   da_peak_breakdown.tsv  (long table: cell_type, direction, peakType, count, percent)
 """
 
 import argparse
+import os
 import re
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -21,6 +23,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import forge_plot_style as fps  # noqa: E402  (print-size house style; bin/forge_plot_style.py)
+fps.apply()
 
 
 PEAK_TYPES = ["Promoter", "Exonic", "Intronic", "Distal"]
@@ -104,9 +110,15 @@ def main():
     cts = sorted(long_df["cell_type"].unique())
     directions = [f"up in {args.treatment}", f"up in {args.control}"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(max(10, len(cts) * 0.9), 5),
-                             sharey=True)
-    for ax, direction in zip(axes, directions):
+    # Print size: two panels side by side, each 3.2 mm per cell type (min 30 mm) x 32 mm.
+    panel_w = max(30.0, 3.2 * len(cts))
+    panel_h, gap, pad = 32.0, 6.0, 14.0
+    fig = plt.figure(figsize=((2 * panel_w + gap + 2 * pad) * fps.MM,
+                              (panel_h + 2 * pad) * fps.MM))
+    W, H = fig.get_size_inches() / fps.MM
+    axes = [fig.add_axes([(pad + i * (panel_w + gap)) / W, pad / H, panel_w / W, panel_h / H])
+            for i in range(2)]
+    for i, (ax, direction) in enumerate(zip(axes, directions)):
         sub = long_df[long_df["direction"] == direction]
         wide = sub.pivot_table(index="cell_type", columns="peakType",
                                values="percent", aggfunc="sum",
@@ -114,24 +126,29 @@ def main():
                                                      fill_value=0)
         bottom = np.zeros(len(wide))
         for pt in PEAK_TYPES:
-            ax.bar(wide.index, wide[pt], bottom=bottom,
+            ax.bar(wide.index, wide[pt], bottom=bottom, width=0.8,
                    color=PEAK_TYPE_COLORS[pt], label=pt, edgecolor="white",
-                   linewidth=0.4)
+                   linewidth=0.25)
             bottom = bottom + wide[pt].values
-        ax.set_title(direction, fontsize=10)
-        ax.set_ylabel("% of significant peaks")
         ax.set_ylim(0, 100)
+        ax.set_xlim(-0.6, len(cts) - 0.4)
+        ax.set_ylabel("% of significant peaks" if i == 0 else "")
+        if i > 0:
+            ax.tick_params(axis="y", labelleft=False)
         ax.tick_params(axis="x", rotation=45)
         for label in ax.get_xticklabels():
             label.set_horizontalalignment("right")
-    axes[-1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5),
-                    title="peakType", frameon=False)
+            label.set_rotation_mode("anchor")
+        fps.finish(ax, direction)
+    leg = axes[-1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5),
+                          title="peakType", frameon=False)
+    fps.finish(axes[-1])
     fig.suptitle(f"Differential peak biotype breakdown "
-                 f"(FDR<{args.fdr_cutoff}, |log2FC|>{args.lfc_cutoff})", fontsize=11)
-    fig.tight_layout()
-    for ext in ("pdf", "png"):
-        fig.savefig(outdir / f"da_peak_breakdown.{ext}", dpi=200, bbox_inches="tight")
-    plt.close(fig)
+                 f"(FDR<{args.fdr_cutoff}, |log2FC|>{args.lfc_cutoff})",
+                 fontsize=fps.FS_TITLE, fontweight="bold",
+                 y=(pad + panel_h + 9) / H)
+    # Same published names (pdf + png); svg added for editable text.
+    fps.save(fig, str(outdir / "da_peak_breakdown"))
     print(f"[2D] wrote da_peak_breakdown.{{pdf,png,tsv}} for {len(cts)} cell types",
           flush=True)
 
