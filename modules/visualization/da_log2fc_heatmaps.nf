@@ -8,7 +8,7 @@ process DA_LOG2FC_HEATMAPS {
     tag "da_log2fc_heatmaps"
     label 'process_low'
     errorStrategy 'terminate'
-    publishDir "${params.outdir}/shi_equivalent/2E_log2fc_heatmaps", mode: 'copy'
+    publishDir "${params.outdir}/shi_equivalent/2E_log2fc_heatmaps", mode: 'copy', overwrite: true
 
     input:
     path "diff/*"           // DA_peaks_<ct>__<trt>_vs_<ctrl>.csv
@@ -18,6 +18,8 @@ process DA_LOG2FC_HEATMAPS {
     output:
     path "*_log2fc.{pdf,png}",            emit: heatmaps
     path "log2fc_heatmaps_summary.tsv",   emit: summary
+    path "*_log2fc_rows.tsv",             emit: source_data   // rows drawn, in plot order
+    path "*_log2fc.svg",                  emit: svgs, optional: true
 
     script:
     def trt = params.shi_figures?.treatment ?: params.differential?.treatment_condition
@@ -27,6 +29,7 @@ process DA_LOG2FC_HEATMAPS {
     def top_genes = params.shi_figures?.heatmap_top_genes ?: 8
     def max_rows = params.shi_figures?.heatmap_max_rows ?: 80
     """
+    # plot-style: forge_plot_style v1 (2026-12-19). Changing this line forces a re-render on -resume.
     python ${projectDir}/bin/plot_da_log2fc_heatmaps.py \\
         --diff-dir diff \\
         --peak-annotation '${peak_annotation}' \\
