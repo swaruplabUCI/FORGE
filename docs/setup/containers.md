@@ -18,6 +18,22 @@ scratch.
 > runs those same builds inside a Lima VM. Launch from a personal computer with admin rights and the "image" outputs can then
 > be safely transferred securely via scp, rsync, etc. Use this same template to build **your own custom containers to extend FORGE**.
 
+## Download the pre-built images
+
+If you do not need to rebuild, download release **v1.0_2026-12** (no sign-in): [release folder](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AGKo5XffM4bhBhfw8whj90E/v1.0_2026-12?rlkey=ab90n1bu7v84ea53acoreug2q&dl=0).
+It holds the five `.sif` images, `SHA256SUMS`, the recipes (`defs/`, identical to [`docs/defs/`](https://github.com/swaruplabUCI/FORGE/tree/main/docs/defs))
+and the lock files (`locks/`, identical to [`docs/defs/locks/`](https://github.com/swaruplabUCI/FORGE/tree/main/docs/defs/locks)).
+Direct links and checksums: [install.md](install.md#option-a-download-pre-built-containers-recommended).
+
+| image | change vs. the images that produced the manuscript results |
+|---|---|
+| `seurat_extended_v3.7.sif` | v3.5 + ggforestplot, edgeR/limma, offline Enrichr gene sets + MGI orthology at `/opt/forge/genesets`; clean pinned rebuild, 0 changed / 0 removed R packages vs v3.5 |
+| `scgpu_extended_v3.5.sif` | v3.4 + 61 CellTypist models baked at `/opt/forge/celltypist` (`CELLTYPIST_FOLDER` defaults there; an explicit setting wins); pip freeze identical |
+| `snapatac_extended.sif`, `scenicplus.sif`, `cicero.sif` | unchanged |
+
+`seurat_extended.def` was verified by a clean rebuild. The other four recipes were written after their images were assembled;
+they are pinned to the images' contents, and the lock files are the authoritative record (unpinnable items are listed in each header).
+
 ## Three artifacts, three different sizes
 
 A few definitions for clarity:

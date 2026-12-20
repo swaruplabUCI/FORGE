@@ -155,17 +155,22 @@ Data download links and setup: [docs/setup/install.md#example-datasets](docs/set
 
 ## Containers
 
-FORGE runs in five Singularity containers. The **build recipes** (`.def` files, ~40 KB total) ship in [docs/defs/](docs/defs/), so the containers are fully reproducible from this repository — you do not need to download anything large. The built `.sif` **images** are 1.8–4.7 GB each (~14 GB total), too large for git.
+FORGE runs in five Singularity containers. Two ways to get them:
+
+- **Download the pre-built images** (release v1.0_2026-12, no sign-in): [release folder](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AGKo5XffM4bhBhfw8whj90E/v1.0_2026-12?rlkey=ab90n1bu7v84ea53acoreug2q&dl=0). Direct links, sizes and sha256 checksums are in [docs/setup/install.md](docs/setup/install.md#option-a-download-pre-built-containers-recommended); verify with `sha256sum -c SHA256SUMS`.
+- **Build them yourself** from the pinned **recipes** (`.def` files) in [docs/defs/](docs/defs/). Every package is pinned to an exact version; the full lock files (pip freeze, R packages, conda list, dpkg) are in [docs/defs/locks/](docs/defs/locks/).
+
+The `.sif` images are 1.8–4.8 GB each (~14.5 GB total), too large for git.
 
 Building a `.sif` needs root or `--fakeroot`. If your cluster restricts that, either ask your administrators to run the build, or build on a machine where you do have privileges and copy the images across — running a `.sif` requires no elevated privileges. See [docs/setup/containers.md](docs/setup/containers.md).
 
 | Container | Role |
 |-----------|------|
-| `scgpu_extended.sif` | Python/GPU: CellBender, scVI, scANVI, CellTypist, MOFA+, MultiVI |
+| `scgpu_extended_v3.5.sif` | Python/GPU: CellBender, scVI, scANVI, CellTypist, MOFA+, MultiVI |
 | `snapatac_extended.sif` | SnapATAC2, scATAnno, scPRINTER, ChromVAR |
 | `scenicplus.sif` | SCENIC+, pycisTopic |
 | `cicero.sif` | R: Cicero (Monocle3), Signac |
-| `seurat_extended.sif` | R: Seurat, MAST, CellChat, hdWGCNA |
+| `seurat_extended_v3.7.sif` | R: Seurat, MAST, CellChat, hdWGCNA, edgeR/limma; offline Enrichr gene sets |
 
 ---
 
