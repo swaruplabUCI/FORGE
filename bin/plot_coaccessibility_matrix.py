@@ -205,8 +205,25 @@ def main():
     tbl = ax_sum.table(cellText=table_rows[1:], colLabels=table_rows[0],
                       loc="center", cellLoc="left")
     tbl.auto_set_font_size(False); tbl.set_fontsize(fps.FS_ANNOT)
-    tbl.auto_set_column_width(list(range(len(table_rows[0]))))
-    for cell in tbl.get_celld().values():
+    # Column widths from the measured text (one uniform font size): auto_set_column_width
+    # under-sized "value", so long pair types (e.g. Intronic-Promoter) ran into n_pairs.
+    renderer = fig.canvas.get_renderer()
+    ax_w_px = ax_sum.get_window_extent(renderer).width
+    cells = tbl.get_celld()
+    cell_pad = 0.04                                           # text inset, fraction of cell width (mpl default 0.1)
+    gap_px = 0.6 * fps.FS_ANNOT * fig.dpi / 72.0              # extra breathing room per column
+    widths = {}
+    for (row, col), cell in cells.items():
+        cell.PAD = cell_pad
+        txt_w = cell.get_text().get_window_extent(renderer).width
+        need = (txt_w + gap_px) / (1.0 - 2.0 * cell_pad)
+        widths[col] = max(widths.get(col, 0.0), need / ax_w_px)
+    total = sum(widths.values())
+    if total > 1.0:                                           # never wider than its panel
+        widths = {c: w / total for c, w in widths.items()}
+    for (row, col), cell in cells.items():
+        cell.set_width(widths[col])
+    for cell in cells.values():
         cell.set_linewidth(0.3)
         cell.set_height(cell.get_height() * 1.3)
 
