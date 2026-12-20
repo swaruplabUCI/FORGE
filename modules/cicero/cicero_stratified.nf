@@ -66,7 +66,7 @@ process CICERO_FULL_STRATIFIED {
 process COMPARE_COACCESSIBILITY {
     tag "compare_coaccess"
     label 'process_medium'
-    publishDir "${params.outdir}/enhancer_footprinting/coaccessibility_comparison", mode: 'copy'
+    publishDir "${params.outdir}/enhancer_footprinting/coaccessibility_comparison", mode: 'copy', overwrite: true
 
     input:
     path "ctrl/*"              // staged into ctrl/ to avoid name collision
@@ -79,9 +79,11 @@ process COMPARE_COACCESSIBILITY {
     path "condition_specific_enhancers.bed",     emit: condition_enhancers
     path "coaccessibility_comparison.png",       emit: plot
     path "coaccessibility_summary.txt",          emit: summary
+    path "coaccessibility_comparison.{pdf,svg}", emit: plot_vector, optional: true
 
     script:
     """
+    # plot-style: forge_plot_style v1 (2026-12-19). Changing this line forces a re-render on -resume.
     python ${projectDir}/bin/compare_coaccessibility.py \\
         --connections-ctrl ctrl/cicero_connections.tsv.gz \\
         --connections-trt trt/cicero_connections.tsv.gz \\
