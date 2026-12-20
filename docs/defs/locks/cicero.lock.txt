@@ -1,0 +1,992 @@
+# FORGE container lock file: cicero
+# SIF: cicero.sif
+# SIF sha256: dc11280027ce23d2fe696cb23e05736330938b0cf79a3618ecaa638fc567f165
+# exported: 2026-12-19T08:30:37Z with apptainer version 1.5.3, apptainer exec --contain (as FORGE runs it)
+# image built from (deffile 'From:'): /tmp/container_builds/cicero_sandbox
+# base image digest: not recorded in the SIF
+#
+# Pins that cannot be expressed in the recipe / caveats:
+#   Production used condaforge/mambaforge:latest (digest not recorded); its installer record (conda 24.9.2,
+#     2024-11-13) identifies the 24.9.2-0 image now named in the recipe.
+#   Transitive conda packages are not pinned in the recipe; the explicit list below (exact builds) can recreate
+#     the environment exactly (conda create --file <list>). The recipe has not been rebuilt since pinning.
+#
+# VERIFIED DIFFERENCES between the recipe and this production SIF (static inspection, 2026-12-19):
+#   - The recipe's %environment PATH export is absent (sandbox build), but the base image already sets
+#     PATH=/opt/conda/bin:... , so behaviour is the same. Renviron.site library lockdown is present.
+#
+# ---- apptainer inspect (labels)
+#   org.label-schema.build-arch: arm64
+#   org.label-schema.build-date: Wednesday_11_March_2026_22:20:45_PDT
+#   org.label-schema.schema-version: 1.0
+#   org.label-schema.usage.apptainer.version: 1.4.5
+#   org.label-schema.usage.singularity.deffile.bootstrap: localimage
+#   org.label-schema.usage.singularity.deffile.from: /tmp/container_builds/cicero_sandbox
+#   org.opencontainers.image.ref.name: ubuntu
+#   org.opencontainers.image.version: 20.04
+
+## ---- R
+## R version 4.4.3 (2025-02-28) 
+Package	Version	RemoteSha	LibPath
+abind	1.4-8		/opt/conda/lib/R/library
+AnnotationDbi	1.68.0		/opt/conda/lib/R/library
+AnnotationFilter	1.30.0		/opt/conda/lib/R/library
+askpass	1.2.1		/opt/conda/lib/R/library
+assertthat	0.2.1		/opt/conda/lib/R/library
+assorthead	1.0.0		/opt/conda/lib/R/library
+backports	1.5.0		/opt/conda/lib/R/library
+base	4.4.3		/opt/conda/lib/R/library
+base64enc	0.1-6		/opt/conda/lib/R/library
+batchelor	1.22.0		/opt/conda/lib/R/library
+beachmat	2.22.0		/opt/conda/lib/R/library
+beeswarm	0.4.0		/opt/conda/lib/R/library
+BH	1.87.0-1		/opt/conda/lib/R/library
+biglm	0.9-3		/opt/conda/lib/R/library
+Biobase	2.66.0		/opt/conda/lib/R/library
+BiocFileCache	2.14.0		/opt/conda/lib/R/library
+BiocGenerics	0.52.0		/opt/conda/lib/R/library
+BiocIO	1.16.0		/opt/conda/lib/R/library
+BiocManager	1.30.27		/opt/conda/lib/R/library
+BiocNeighbors	2.0.0		/opt/conda/lib/R/library
+BiocParallel	1.40.0		/opt/conda/lib/R/library
+BiocSingular	1.22.0		/opt/conda/lib/R/library
+BiocVersion	3.20.0		/opt/conda/lib/R/library
+biomaRt	2.62.0		/opt/conda/lib/R/library
+Biostrings	2.74.0		/opt/conda/lib/R/library
+biovizBase	1.54.0		/opt/conda/lib/R/library
+bit	4.6.0		/opt/conda/lib/R/library
+bit64	4.6.0-1		/opt/conda/lib/R/library
+bitops	1.0-9		/opt/conda/lib/R/library
+blob	1.3.0		/opt/conda/lib/R/library
+boot	1.3-32		/opt/conda/lib/R/library
+BPCells	0.3.1	c293a0a34e653c395c8e9bf9ed3133107324d7b7	/opt/conda/lib/R/library
+brew	1.0-10		/opt/conda/lib/R/library
+brio	1.1.5		/opt/conda/lib/R/library
+BSgenome	1.74.0		/opt/conda/lib/R/library
+bslib	0.10.0		/opt/conda/lib/R/library
+cachem	1.1.0		/opt/conda/lib/R/library
+Cairo	1.7-0		/opt/conda/lib/R/library
+callr	3.7.6		/opt/conda/lib/R/library
+checkmate	2.3.3		/opt/conda/lib/R/library
+cicero	1.3.9	495ef0da13cc9ffe55516bfd34f48b671ad55aba	/opt/conda/lib/R/library
+class	7.3-23		/opt/conda/lib/R/library
+classInt	0.4-11		/opt/conda/lib/R/library
+cli	3.6.5		/opt/conda/lib/R/library
+clipr	0.8.0		/opt/conda/lib/R/library
+cluster	2.1.8.2		/opt/conda/lib/R/library
+codetools	0.2-20		/opt/conda/lib/R/library
+colorspace	2.1-2		/opt/conda/lib/R/library
+commonmark	2.0.0		/opt/conda/lib/R/library
+compiler	4.4.3		/opt/conda/lib/R/library
+cpp11	0.5.3		/opt/conda/lib/R/library
+crayon	1.5.3		/opt/conda/lib/R/library
+credentials	2.0.3		/opt/conda/lib/R/library
+crosstalk	1.2.2		/opt/conda/lib/R/library
+curl	7.0.0		/opt/conda/lib/R/library
+data.table	1.17.8		/opt/conda/lib/R/library
+datasets	4.4.3		/opt/conda/lib/R/library
+DBI	1.3.0		/opt/conda/lib/R/library
+dbplyr	2.5.2		/opt/conda/lib/R/library
+DelayedArray	0.32.0		/opt/conda/lib/R/library
+DelayedMatrixStats	1.28.0		/opt/conda/lib/R/library
+deldir	2.0-4		/opt/conda/lib/R/library
+desc	1.4.3		/opt/conda/lib/R/library
+devtools	2.4.6		/opt/conda/lib/R/library
+dichromat	2.0-0.1		/opt/conda/lib/R/library
+diffobj	0.3.6		/opt/conda/lib/R/library
+digest	0.6.39		/opt/conda/lib/R/library
+distributional	0.6.0		/opt/conda/lib/R/library
+downlit	0.4.5		/opt/conda/lib/R/library
+dplyr	1.2.0		/opt/conda/lib/R/library
+dqrng	0.4.1		/opt/conda/lib/R/library
+e1071	1.7-17		/opt/conda/lib/R/library
+ellipsis	0.3.2		/opt/conda/lib/R/library
+ensembldb	2.30.0		/opt/conda/lib/R/library
+evaluate	1.0.5		/opt/conda/lib/R/library
+fansi	1.0.7		/opt/conda/lib/R/library
+farver	2.1.2		/opt/conda/lib/R/library
+fastmap	1.2.0		/opt/conda/lib/R/library
+filelock	1.0.3		/opt/conda/lib/R/library
+FNN	1.1.4.1		/opt/conda/lib/R/library
+fontawesome	0.5.3		/opt/conda/lib/R/library
+foreign	0.8-91		/opt/conda/lib/R/library
+formatR	1.14		/opt/conda/lib/R/library
+Formula	1.2-5		/opt/conda/lib/R/library
+fs	1.6.6		/opt/conda/lib/R/library
+furrr	0.3.1		/opt/conda/lib/R/library
+futile.logger	1.4.9		/opt/conda/lib/R/library
+futile.options	1.0.1		/opt/conda/lib/R/library
+future	1.69.0		/opt/conda/lib/R/library
+gbRd	0.4.12		/opt/conda/lib/R/library
+generics	0.1.4		/opt/conda/lib/R/library
+GenomeInfoDb	1.42.0		/opt/conda/lib/R/library
+GenomeInfoDbData	1.2.13		/opt/conda/lib/R/library
+GenomicAlignments	1.42.0		/opt/conda/lib/R/library
+GenomicFeatures	1.58.0		/opt/conda/lib/R/library
+GenomicRanges	1.58.0		/opt/conda/lib/R/library
+gert	2.3.1		/opt/conda/lib/R/library
+getopt	1.20.4		/opt/conda/lib/R/library
+ggbeeswarm	0.7.3		/opt/conda/lib/R/library
+ggdist	3.3.3		/opt/conda/lib/R/library
+ggforce	0.5.0		/opt/conda/lib/R/library
+ggplot2	4.0.2		/opt/conda/lib/R/library
+ggrastr	1.0.2		/opt/conda/lib/R/library
+ggrepel	0.9.6		/opt/conda/lib/R/library
+gh	1.5.0		/opt/conda/lib/R/library
+gitcreds	0.1.2		/opt/conda/lib/R/library
+glasso	1.11		/opt/conda/lib/R/library
+globals	0.19.0		/opt/conda/lib/R/library
+glue	1.8.0		/opt/conda/lib/R/library
+graphics	4.4.3		/opt/conda/lib/R/library
+grDevices	4.4.3		/opt/conda/lib/R/library
+grid	4.4.3		/opt/conda/lib/R/library
+gridExtra	2.3		/opt/conda/lib/R/library
+grr	0.9.5		/opt/conda/lib/R/library
+gtable	0.3.6		/opt/conda/lib/R/library
+gtools	3.9.5		/opt/conda/lib/R/library
+Gviz	1.50.0		/opt/conda/lib/R/library
+HDF5Array	1.34.0		/opt/conda/lib/R/library
+hexbin	1.28.5		/opt/conda/lib/R/library
+highr	0.12		/opt/conda/lib/R/library
+Hmisc	5.2-5		/opt/conda/lib/R/library
+hms	1.1.4		/opt/conda/lib/R/library
+htmlTable	2.4.3		/opt/conda/lib/R/library
+htmltools	0.5.9		/opt/conda/lib/R/library
+htmlwidgets	1.6.4		/opt/conda/lib/R/library
+httpuv	1.6.16		/opt/conda/lib/R/library
+httr	1.4.8		/opt/conda/lib/R/library
+httr2	1.2.2		/opt/conda/lib/R/library
+igraph	2.1.4		/opt/conda/lib/R/library
+ini	0.3.1		/opt/conda/lib/R/library
+interp	1.1-6		/opt/conda/lib/R/library
+IRanges	2.40.0		/opt/conda/lib/R/library
+irlba	2.3.7		/opt/conda/lib/R/library
+isoband	0.3.0		/opt/conda/lib/R/library
+jpeg	0.1-11		/opt/conda/lib/R/library
+jquerylib	0.1.4		/opt/conda/lib/R/library
+jsonlite	2.0.0		/opt/conda/lib/R/library
+KEGGREST	1.46.0		/opt/conda/lib/R/library
+KernSmooth	2.23-26		/opt/conda/lib/R/library
+knitr	1.51		/opt/conda/lib/R/library
+labeling	0.4.3		/opt/conda/lib/R/library
+lambda.r	1.2.4		/opt/conda/lib/R/library
+later	1.4.8		/opt/conda/lib/R/library
+lattice	0.22-9		/opt/conda/lib/R/library
+latticeExtra	0.6-31		/opt/conda/lib/R/library
+lazyeval	0.2.2		/opt/conda/lib/R/library
+leidenbase	0.1.36		/opt/conda/lib/R/library
+lifecycle	1.0.5		/opt/conda/lib/R/library
+limma	3.62.1		/opt/conda/lib/R/library
+listenv	0.10.1		/opt/conda/lib/R/library
+lme4	1.1-38		/opt/conda/lib/R/library
+lmtest	0.9-40		/opt/conda/lib/R/library
+magrittr	2.0.4		/opt/conda/lib/R/library
+MASS	7.3-65		/opt/conda/lib/R/library
+Matrix	1.7-4		/opt/conda/lib/R/library
+MatrixGenerics	1.18.0		/opt/conda/lib/R/library
+matrixStats	1.5.0		/opt/conda/lib/R/library
+memoise	2.0.1		/opt/conda/lib/R/library
+methods	4.4.3		/opt/conda/lib/R/library
+mime	0.13		/opt/conda/lib/R/library
+miniUI	0.1.2		/opt/conda/lib/R/library
+minqa	1.2.8		/opt/conda/lib/R/library
+monocle3	1.4.26	4f4239a0afb0dd1941a0359ba6bec95eb0ccf628	/opt/conda/lib/R/library
+munsell	0.5.1		/opt/conda/lib/R/library
+nlme	3.1-168		/opt/conda/lib/R/library
+nloptr	2.2.1		/opt/conda/lib/R/library
+nnet	7.3-20		/opt/conda/lib/R/library
+numDeriv	2016.8-1.1		/opt/conda/lib/R/library
+openssl	2.3.5		/opt/conda/lib/R/library
+optparse	1.7.5		/opt/conda/lib/R/library
+otel	0.2.0		/opt/conda/lib/R/library
+parallel	4.4.3		/opt/conda/lib/R/library
+parallelly	1.46.1		/opt/conda/lib/R/library
+patchwork	1.3.2		/opt/conda/lib/R/library
+pbapply	1.7-4		/opt/conda/lib/R/library
+pbmcapply	1.5.1		/opt/conda/lib/R/library
+pheatmap	1.0.13		/opt/conda/lib/R/library
+pillar	1.11.1		/opt/conda/lib/R/library
+pkgbuild	1.4.8		/opt/conda/lib/R/library
+pkgconfig	2.0.3		/opt/conda/lib/R/library
+pkgdown	2.2.0		/opt/conda/lib/R/library
+pkgload	1.5.0		/opt/conda/lib/R/library
+plogr	0.2.0		/opt/conda/lib/R/library
+plotly	4.12.0		/opt/conda/lib/R/library
+plyr	1.8.9		/opt/conda/lib/R/library
+png	0.1-8		/opt/conda/lib/R/library
+polyclip	1.10-7		/opt/conda/lib/R/library
+praise	1.0.0		/opt/conda/lib/R/library
+prettyunits	1.2.0		/opt/conda/lib/R/library
+processx	3.8.6		/opt/conda/lib/R/library
+profvis	0.4.0		/opt/conda/lib/R/library
+progress	1.2.3		/opt/conda/lib/R/library
+promises	1.5.0		/opt/conda/lib/R/library
+ProtGenerics	1.38.0		/opt/conda/lib/R/library
+proxy	0.4-29		/opt/conda/lib/R/library
+ps	1.9.1		/opt/conda/lib/R/library
+pscl	1.5.9		/opt/conda/lib/R/library
+purrr	1.2.1		/opt/conda/lib/R/library
+quadprog	1.5-8		/opt/conda/lib/R/library
+R6	2.6.1		/opt/conda/lib/R/library
+ragg	1.5.1		/opt/conda/lib/R/library
+RANN	2.6.2		/opt/conda/lib/R/library
+rappdirs	0.3.4		/opt/conda/lib/R/library
+rbibutils	2.4.1		/opt/conda/lib/R/library
+rcmdcheck	1.4.0		/opt/conda/lib/R/library
+RColorBrewer	1.1-3		/opt/conda/lib/R/library
+Rcpp	1.1.1		/opt/conda/lib/R/library
+RcppAnnoy	0.0.23		/opt/conda/lib/R/library
+RcppEigen	0.3.4.0.2		/opt/conda/lib/R/library
+RcppHNSW	0.6.0		/opt/conda/lib/R/library
+RcppProgress	0.4.2		/opt/conda/lib/R/library
+RCurl	1.98-1.17		/opt/conda/lib/R/library
+Rdpack	2.6.6		/opt/conda/lib/R/library
+readr	2.2.0		/opt/conda/lib/R/library
+reformulas	0.4.4		/opt/conda/lib/R/library
+rematch2	2.1.2		/opt/conda/lib/R/library
+remotes	2.5.0		/opt/conda/lib/R/library
+reshape2	1.4.5		/opt/conda/lib/R/library
+ResidualMatrix	1.16.0		/opt/conda/lib/R/library
+restfulr	0.0.16		/opt/conda/lib/R/library
+rhdf5	2.50.0		/opt/conda/lib/R/library
+rhdf5filters	1.18.0		/opt/conda/lib/R/library
+Rhdf5lib	1.28.0		/opt/conda/lib/R/library
+RhpcBLASctl	0.23-42		/opt/conda/lib/R/library
+Rhtslib	3.2.0		/opt/conda/lib/R/library
+rjson	0.2.23		/opt/conda/lib/R/library
+rlang	1.1.7		/opt/conda/lib/R/library
+rmarkdown	2.30		/opt/conda/lib/R/library
+roxygen2	7.3.3		/opt/conda/lib/R/library
+rpart	4.1.24		/opt/conda/lib/R/library
+rprojroot	2.1.1		/opt/conda/lib/R/library
+rsample	1.3.2		/opt/conda/lib/R/library
+Rsamtools	2.22.0		/opt/conda/lib/R/library
+RSpectra	0.16-2		/opt/conda/lib/R/library
+RSQLite	2.4.6		/opt/conda/lib/R/library
+rstudioapi	0.18.0		/opt/conda/lib/R/library
+rsvd	1.0.5		/opt/conda/lib/R/library
+rtracklayer	1.66.0		/opt/conda/lib/R/library
+Rtsne	0.17		/opt/conda/lib/R/library
+rversions	3.0.0		/opt/conda/lib/R/library
+s2	1.1.7		/opt/conda/lib/R/library
+S4Arrays	1.6.0		/opt/conda/lib/R/library
+S4Vectors	0.44.0		/opt/conda/lib/R/library
+S7	0.2.1		/opt/conda/lib/R/library
+sass	0.4.10		/opt/conda/lib/R/library
+ScaledMatrix	1.14.0		/opt/conda/lib/R/library
+scales	1.4.0		/opt/conda/lib/R/library
+scattermore	1.2		/opt/conda/lib/R/library
+scuttle	1.16.0		/opt/conda/lib/R/library
+sessioninfo	1.2.3		/opt/conda/lib/R/library
+sf	1.1-0		/opt/conda/lib/R/library
+shiny	1.13.0		/opt/conda/lib/R/library
+SingleCellExperiment	1.28.0		/opt/conda/lib/R/library
+sitmo	2.0.2		/opt/conda/lib/R/library
+slam	0.1-55		/opt/conda/lib/R/library
+slider	0.3.3		/opt/conda/lib/R/library
+snow	0.4-4		/opt/conda/lib/R/library
+sourcetools	0.1.7-1		/opt/conda/lib/R/library
+sp	2.2-1		/opt/conda/lib/R/library
+SparseArray	1.6.0		/opt/conda/lib/R/library
+sparseMatrixStats	1.18.0		/opt/conda/lib/R/library
+spData	2.3.4		/opt/conda/lib/R/library
+spdep	1.4-2		/opt/conda/lib/R/library
+speedglm	0.3-4	ca34b4e53319424b60c442bb550adf3574b4bfec	/opt/conda/lib/R/library
+splines	4.4.3		/opt/conda/lib/R/library
+statmod	1.5.1		/opt/conda/lib/R/library
+stats	4.4.3		/opt/conda/lib/R/library
+stats4	4.4.3		/opt/conda/lib/R/library
+stringi	1.8.7		/opt/conda/lib/R/library
+stringr	1.6.0		/opt/conda/lib/R/library
+SummarizedExperiment	1.36.0		/opt/conda/lib/R/library
+survival	3.8-6		/opt/conda/lib/R/library
+sys	3.4.3		/opt/conda/lib/R/library
+systemfonts	1.3.2		/opt/conda/lib/R/library
+tcltk	4.4.3		/opt/conda/lib/R/library
+testthat	3.3.2		/opt/conda/lib/R/library
+textshaping	1.0.5		/opt/conda/lib/R/library
+tibble	3.3.1		/opt/conda/lib/R/library
+tidyr	1.3.2		/opt/conda/lib/R/library
+tidyselect	1.2.1		/opt/conda/lib/R/library
+tinytex	0.58		/opt/conda/lib/R/library
+tools	4.4.3		/opt/conda/lib/R/library
+tweenr	2.0.3		/opt/conda/lib/R/library
+tzdb	0.5.0		/opt/conda/lib/R/library
+UCSC.utils	1.2.0		/opt/conda/lib/R/library
+units	1.0-0		/opt/conda/lib/R/library
+urlchecker	1.0.1		/opt/conda/lib/R/library
+usethis	3.2.1		/opt/conda/lib/R/library
+utf8	1.2.6		/opt/conda/lib/R/library
+utils	4.4.3		/opt/conda/lib/R/library
+uwot	0.2.4		/opt/conda/lib/R/library
+VariantAnnotation	1.52.0		/opt/conda/lib/R/library
+vctrs	0.7.1		/opt/conda/lib/R/library
+VGAM	1.1-14		/opt/conda/lib/R/library
+vipor	0.4.7		/opt/conda/lib/R/library
+viridis	0.6.5		/opt/conda/lib/R/library
+viridisLite	0.4.3		/opt/conda/lib/R/library
+vroom	1.7.0		/opt/conda/lib/R/library
+waldo	0.6.2		/opt/conda/lib/R/library
+warp	0.2.3		/opt/conda/lib/R/library
+whisker	0.4.1		/opt/conda/lib/R/library
+withr	3.0.2		/opt/conda/lib/R/library
+wk	0.9.5		/opt/conda/lib/R/library
+xfun	0.56		/opt/conda/lib/R/library
+XML	3.99-0.22		/opt/conda/lib/R/library
+xml2	1.5.2		/opt/conda/lib/R/library
+xopen	1.0.1		/opt/conda/lib/R/library
+xtable	1.8-8		/opt/conda/lib/R/library
+XVector	0.46.0		/opt/conda/lib/R/library
+yaml	2.3.12		/opt/conda/lib/R/library
+zip	2.3.3		/opt/conda/lib/R/library
+zlibbioc	1.52.0		/opt/conda/lib/R/library
+zoo	1.8-15		/opt/conda/lib/R/library
+
+## ---- conda list --explicit  (prefix /opt/conda)
+# This file may be used to create an environment using:
+# $ conda create --name <env> --file <this file>
+# platform: linux-64
+# created-by: conda 24.9.2
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/linux-64/_libgcc_mutex-0.1-conda_forge.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/_r-mutex-1.0.1-anacondar_1.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.2.25-hbd8a1cb_0.conda
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-dejavu-sans-mono-2.37-hab24e00_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-inconsolata-3.000-h77eed37_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-source-code-pro-2.038-h77eed37_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-ubuntu-0.83-h77eed37_3.conda
+https://conda.anaconda.org/conda-forge/noarch/kernel-headers_linux-64-4.18.0-he073ed8_9.conda
+https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-64-2.43-h712a8e2_2.conda
+https://conda.anaconda.org/conda-forge/noarch/libgcc-devel_linux-64-14.3.0-h85bb3a7_107.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgomp-15.2.0-he0feb66_18.conda
+https://conda.anaconda.org/conda-forge/noarch/libstdcxx-devel_linux-64-14.3.0-h85bb3a7_107.conda
+https://conda.anaconda.org/conda-forge/linux-64/pandoc-3.9-ha770c72_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pybind11-abi-4-hd8ed1ab_3.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/python_abi-3.12-5_cp312.conda
+https://conda.anaconda.org/conda-forge/noarch/tzdata-2024b-hc8b5060_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-2_gnu.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/fonts-conda-forge-1-hc364b38_1.conda
+https://conda.anaconda.org/conda-forge/noarch/sysroot_linux-64-2.28-h4ee821c_9.conda
+https://conda.anaconda.org/conda-forge/linux-64/binutils_impl_linux-64-2.43-h4bf12b8_2.conda
+https://conda.anaconda.org/conda-forge/noarch/fonts-conda-ecosystem-1-0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-15.2.0-he0feb66_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/binutils-2.43-h4852527_5.conda
+https://conda.anaconda.org/conda-forge/linux-64/binutils_linux-64-2.43-h4852527_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/c-ares-1.34.6-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/fribidi-1.0.16-hb03c661_0.conda
+https://conda.anaconda.org/bioconda/linux-64/jq-1.5-0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/json-c-0.18-h6688a6e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/keyutils-1.6.3-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libbrotlicommon-1.1.0-hb9d3cd8_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libdeflate-1.25-h17f619e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libexpat-2.7.4-hecca717_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libffi-3.5.2-h3435931_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-ng-15.2.0-h69a702a_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgfortran5-15.2.0-h68bc16d_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libiconv-1.18-h3b78370_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libjpeg-turbo-3.1.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/liblzma-5.8.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-15.2.0-h934c35e_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libuuid-2.41.3-h5347b49_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libuv-1.51.0-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libwebp-base-1.6.0-hd42ef1d_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.1-hb9d3cd8_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/make-4.4.1-hb9d3cd8_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/openssl-3.6.1-h35e630c_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/pthread-stubs-0.4-hb9d3cd8_1002.conda
+https://conda.anaconda.org/conda-forge/linux-64/rhash-1.4.6-hb9d3cd8_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/sed-4.9-h6688a6e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libice-1.1.2-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxau-1.0.12-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxdmcp-1.1.5-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/yaml-0.2.5-h280c20c_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/bzip2-1.0.8-h4bc722e_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/fmt-11.1.4-h07f6e7f_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/geos-3.14.1-h480dda7_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/giflib-5.2.2-hd590300_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/graphite2-1.3.14-hecca717_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/icu-78.2-h33c6efd_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/lerc-4.1.0-hdb68285_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libaec-1.1.5-h088129d_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libbrotlidec-1.1.0-hb9d3cd8_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libbrotlienc-1.1.0-hb9d3cd8_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libev-4.33-hd590300_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgfortran-15.2.0-h69a702a_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libhwy-1.3.0-h4c17acf_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/liblzma-devel-5.8.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libnsl-2.0.1-hd590300_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libpng-1.6.55-h421ea60_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libsanitizer-14.3.0-hd08acf3_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/libsolv-0.7.35-h9463b59_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libssh2-1.11.1-hcf80075_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-ng-15.2.0-hdf11a46_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libudunits2-2.2.28-h40f5838_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxcb-1.17.0-h8a09558_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxcrypt-4.4.36-hd590300_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/lz4-c-1.10.0-h5888daf_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/lzo-2.10-hd590300_1001.conda
+https://conda.anaconda.org/conda-forge/linux-64/muparser-2.3.5-h5888daf_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.5-he02047a_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/pixman-0.46.4-h54a6638_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/pkg-config-0.29.2-h4bc722e_1009.conda
+https://conda.anaconda.org/conda-forge/linux-64/reproc-14.2.4.post0-hd590300_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/snappy-1.2.2-h03e3b7b_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h4845f30_101.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libsm-1.2.6-he73a12e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xz-gpl-tools-5.8.2-ha02ee65_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xz-tools-5.8.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/zlib-1.3.1-hb9d3cd8_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/zstd-1.5.7-hb78ec9c_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/blosc-1.21.6-he440d0b_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/bwidget-1.10.1-ha770c72_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/gcc_impl_linux-64-14.3.0-hd9e9e21_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/gmp-6.3.0-hac33072_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libabseil-20220623.0-cxx17_h05df665_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/libedit-3.1.20250104-pl5321h7949ede_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libfreetype6-2.14.2-h73754d4_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgfortran-ng-15.2.0-h69a702a_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libjxl-0.11.1-h6cb5226_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/libnghttp2-1.67.0-had1ee68_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libopenblas-0.3.30-pthreads_h94d23a6_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/librttopo-1.1.0-h46dd2a8_20.conda
+https://conda.anaconda.org/conda-forge/linux-64/libsqlite-3.52.0-hf4e2dac_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libtiff-4.7.1-h9d88235_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-16-2.15.2-hca6bf5a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/minizip-4.0.10-h05a5f5f_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pcre2-10.47-haa7fec5_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/perl-5.32.1-7_hd590300_perl5.conda
+https://conda.anaconda.org/conda-forge/linux-64/procps-ng-4.0.6-h18c060e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h853b02a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/reproc-cpp-14.2.4.post0-h59595ed_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/tktable-2.10-h8d826fa_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/udunits2-2.2.28-h40f5838_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/uriparser-0.9.8-hac33072_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xerces-c-3.3.0-hd9031aa_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libx11-1.8.13-he1eb515_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xz-5.8.2-ha02ee65_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/yaml-cpp-0.8.0-h59595ed_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/abseil-cpp-20220623.0-h8cdb687_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/conda-gcc-specs-14.3.0-he8ccf15_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/freexl-2.0.0-h9dce30a_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/gcc_linux-64-14.3.0-h298d278_21.conda
+https://conda.anaconda.org/conda-forge/linux-64/gfortran_impl_linux-64-14.3.0-h1a219da_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/glpk-5.0-h445213a_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/gxx_impl_linux-64-14.3.0-he663afc_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/krb5-1.22.2-ha1258a1_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libblas-3.11.0-5_h4a7cf45_openblas.conda
+https://conda.anaconda.org/conda-forge/linux-64/libfreetype-2.14.2-ha770c72_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgit2-1.9.2-hc20babb_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libglib-2.86.4-h6548e54_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libkml-1.3.0-haa4a5bd_1022.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-2.15.2-he237659_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/python-3.12.7-hc5c86c4_0_cpython.conda
+https://conda.anaconda.org/conda-forge/linux-64/sqlite-3.52.0-h04a0ce9_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxext-1.3.7-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxrender-0.9.12-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxt-1.3.1-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.17.1-h27c8c51_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/gcc-14.3.0-h76bdaa0_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/gfortran_linux-64-14.3.0-hfa02b96_21.conda
+https://conda.anaconda.org/conda-forge/linux-64/gxx_linux-64-14.3.0-h033eb0a_21.conda
+https://conda.anaconda.org/conda-forge/linux-64/libarchive-3.8.6-gpl_hc2c16d8_100.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcblas-3.11.0-5_h0358290_openblas.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcurl-8.19.0-hcf29cc6_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/liblapack-3.11.0-5_h47877c9_openblas.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-devel-2.15.2-he237659_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/menuinst-2.2.0-py312h7900ff3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/archspec-0.2.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/argcomplete-3.6.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/boltons-24.0.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/brotli-python-1.1.0-py312h2ec8cdc_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/c-compiler-1.11.0-h4d9bdce_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/cairo-1.18.4-he90730b_1.conda
+https://conda.anaconda.org/conda-forge/noarch/certifi-2026.2.25-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/charset-normalizer-3.4.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/cmake-4.2.3-hc85cc9f_1.conda
+https://conda.anaconda.org/conda-forge/noarch/colorama-0.4.6-pyhd8ed1ab_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/curl-8.19.0-hcf29cc6_0.conda
+https://conda.anaconda.org/conda-forge/noarch/distro-1.9.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/frozendict-2.4.6-py312h66e93f0_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/gfortran-14.3.0-he448592_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/git-2.53.0-pl5321h6d3cee1_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/gsl-2.7-he838d99_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/gxx-14.3.0-he448592_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/hdf5-1.14.6-nompi_h19486de_106.conda
+https://conda.anaconda.org/conda-forge/noarch/hpack-4.0.0-pyh9f0ad1d_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/hyperframe-6.0.1-pyhd8ed1ab_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/idna-3.10-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/jsonpointer-3.0.0-py312h7900ff3_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libmamba-1.5.12-h44b872a_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/numpy-2.4.2-py312h33ff503_1.conda
+https://conda.anaconda.org/conda-forge/noarch/packaging-24.2-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/platformdirs-4.3.6-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pluggy-1.5.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/proj-9.7.1-he0df7b0_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/pycosat-0.6.6-py312h98912ed_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pycparser-2.22-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pysocks-1.7.1-pyha2e5f31_6.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/pyyaml-6.0.3-py312h8a5da7c_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/ruamel.yaml.clib-0.2.8-py312h66e93f0_1.conda
+https://conda.anaconda.org/conda-forge/noarch/setuptools-75.3.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/toml-0.10.2-pyhcf101f3_3.conda
+https://conda.anaconda.org/conda-forge/noarch/tomlkit-0.14.0-pyha770c72_0.conda
+https://conda.anaconda.org/conda-forge/noarch/truststore-0.10.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/wheel-0.45.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/xmltodict-1.0.4-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/cffi-1.17.1-py312h06ac9bb_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/cxx-compiler-1.11.0-hfcd1e18_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/fortran-compiler-1.11.0-h9bea470_0.conda
+https://conda.anaconda.org/conda-forge/noarch/h2-4.1.0-pyhd8ed1ab_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/harfbuzz-13.1.0-h6083320_0.conda
+https://conda.anaconda.org/conda-forge/noarch/jsonpatch-1.33-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libmambapy-1.5.12-py312h2549379_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libspatialite-5.1.0-gpl_h2abfd87_119.conda
+https://conda.anaconda.org/conda-forge/linux-64/nlopt-2.10.1-np2py312h0f77346_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pip-24.3.1-pyh8b19718_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/ruamel.yaml-0.18.6-py312h66e93f0_1.conda
+https://conda.anaconda.org/conda-forge/noarch/tqdm-4.67.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/yq-3.4.3-pyhe01879c_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/compilers-1.11.0-ha770c72_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgdal-core-3.12.2-he63569f_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/pango-1.56.4-hadf4263_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/zstandard-0.25.0-py312h5253ce2_1.conda
+https://conda.anaconda.org/conda-forge/noarch/conda-package-streaming-0.11.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-base-4.4.3-h1a7235e_8.conda
+https://conda.anaconda.org/conda-forge/noarch/urllib3-2.2.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/bioconda/noarch/bioconductor-assorthead-1.0.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-biocgenerics-0.52.0-r44hdfd78af_3.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-data-packages-20260207-hdfd78af_0.conda
+https://conda.anaconda.org/bioconda/noarch/bioconductor-protgenerics-1.38.0-r44hdfd78af_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-rhdf5lib-1.28.0-r44h15a9599_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-zlibbioc-1.52.0-r44h3df3fcb_2.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/conda-package-handling-2.4.0-pyh7900ff3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-abind-1.4_8-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-assertthat-0.2.1-r44hc72bb7e_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-backports-1.5.0-r44h54b55ab_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-base64enc-0.1_6-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-beeswarm-0.4.0-r44h54b55ab_5.conda
+https://conda.anaconda.org/conda-forge/noarch/r-bh-1.87.0_1-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-biocmanager-1.30.27-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-bit-4.6.0-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-bitops-1.0_9-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-boot-1.3_32-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-brew-1.0_10-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-brio-1.1.5-r44h54b55ab_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-cairo-1.7_0-r44h0057c2c_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-cli-3.6.5-r44h3697838_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-clipr-0.8.0-r44hc72bb7e_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-cluster-2.1.8.2-r44heaba542_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-codetools-0.2_20-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-colorspace-2.1_2-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-commonmark-2.0.0-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-cpp11-0.5.3-r44h785f33e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-crayon-1.5.3-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-curl-7.0.0-r44h10955f1_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-data.table-1.17.8-r44h1c8cec4_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-dbi-1.3.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-deldir-2.0_4-r44heaba542_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-dichromat-2.0_0.1-r44ha770c72_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-digest-0.6.39-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-evaluate-1.0.5-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-fansi-1.0.7-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-farver-2.1.2-r44h3697838_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-fastmap-1.2.0-r44h3697838_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-filelock-1.0.3-r44h54b55ab_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-foreign-0.8_91-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-formatr-1.14-r44hc72bb7e_3.conda
+https://conda.anaconda.org/conda-forge/noarch/r-formula-1.2_5-r44hc72bb7e_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-fs-1.6.6-r44h3697838_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-futile.options-1.0.1-r44hc72bb7e_1006.conda
+https://conda.anaconda.org/conda-forge/noarch/r-gbrd-0.4.12-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-generics-0.1.4-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-getopt-1.20.4-r44ha770c72_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-gitcreds-0.1.2-r44hc72bb7e_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-glue-1.8.0-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-grr-0.9.5-r44h3697838_1009.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-gtools-3.9.5-r44h54b55ab_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-ini-0.3.1-r44hc72bb7e_1007.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-jpeg-0.1_11-r44hd0206f1_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-jsonlite-2.0.0-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-kernsmooth-2.23_26-r44ha0a88a1_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-labeling-0.4.3-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-lattice-0.22_9-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-lazyeval-0.2.2-r44h54b55ab_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-magrittr-2.0.4-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-mass-7.3_65-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-matrixstats-1.5.0-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-mime-0.13-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-nloptr-2.2.1-r44h8ae9fae_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-otel-0.2.0-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-pkgconfig-2.0.3-r44hc72bb7e_5.conda
+https://conda.anaconda.org/conda-forge/noarch/r-plogr-0.2.0-r44hc72bb7e_1007.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-png-0.1_8-r44h6b2d295_3.conda
+https://conda.anaconda.org/conda-forge/noarch/r-praise-1.0.0-r44hc72bb7e_1009.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-proxy-0.4_29-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-ps-1.9.1-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-r6-2.6.1-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rappdirs-0.3.4-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rcolorbrewer-1.1_3-r44h785f33e_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rcpp-1.1.1-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-remotes-2.5.0-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rjson-0.2.23-r44h3697838_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rlang-1.1.7-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rpart-4.1.24-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rprojroot-2.1.1-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rstudioapi-0.18.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-s7-0.2.1-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-snow-0.4_4-r44hc72bb7e_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-sourcetools-0.1.7_1-r44h3697838_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-statmod-1.5.1-r44hb1d0f04_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-stringi-1.8.7-r44h3d52c89_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-sys-3.4.3-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-utf8-1.2.6-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-vipor-0.4.7-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-viridislite-0.4.3-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-whisker-0.4.1-r44hc72bb7e_3.conda
+https://conda.anaconda.org/conda-forge/noarch/r-withr-3.0.2-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-xfun-0.56-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-xml-3.99_0.22-r44hf705907_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-xtable-1.8_8-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-yaml-2.3.12-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-zip-2.3.3-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/requests-2.32.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-biobase-2.66.0-r44h3df3fcb_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-biocneighbors-2.0.0-r44he5774e6_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-genomeinfodbdata-1.2.13-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-limma-3.62.1-r44h15a9599_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-matrixgenerics-1.18.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-rhdf5filters-1.18.0-r44h77050f0_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-rhtslib-3.2.0-r44h15a9599_2.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-s4vectors-0.44.0-r44h3df3fcb_2.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/r-askpass-1.2.1-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-bit64-4.6.0_1-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-cachem-1.1.0-r44h54b55ab_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-checkmate-2.3.3-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-class-7.3_23-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-desc-1.4.3-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-diffobj-0.3.6-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-ellipsis-0.3.2-r44h54b55ab_4.conda
+https://conda.anaconda.org/conda-forge/noarch/r-highr-0.12-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-isoband-0.3.0-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-lambda.r-1.2.4-r44hc72bb7e_5.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-later-1.4.8-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-lifecycle-1.0.5-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-matrix-1.7_4-r44h0e4624f_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-minqa-1.2.8-r44ha36cffa_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-munsell-0.5.1-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-nlme-3.1_168-r44heaba542_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-nnet-7.3_20-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-optparse-1.7.5-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-prettyunits-1.2.0-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-processx-3.8.6-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rcurl-1.98_1.17-r44h46721d4_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-sessioninfo-1.2.3-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-sp-2.2_1-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-tinytex-0.58-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-units-1.0_0-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-wk-0.9.5-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-xml2-1.5.2-r44he78afff_0.conda
+https://conda.anaconda.org/bioconda/noarch/bioconductor-biocio-1.16.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-iranges-2.40.0-r44h3df3fcb_2.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-rhdf5-2.50.0-r44h77050f0_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-sparsematrixstats-1.18.0-r44he5774e6_1.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-callr-3.7.6-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-e1071-1.7_17-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-futile.logger-1.4.9-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-gtable-0.3.6-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-htmltools-0.5.9-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-irlba-2.3.7-r44h0e4624f_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-knitr-1.51-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-memoise-2.0.1-r44hc72bb7e_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-openssl-2.3.5-r44h68c19f5_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-promises-1.5.0-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rbibutils-2.4.1-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rcppeigen-0.3.4.0.2-r44h3704496_1.conda
+https://conda.anaconda.org/bioconda/linux-64/r-restfulr-0.0.16-r44h5ef9028_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-rsvd-1.0.5-r44hc72bb7e_3.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rversions-3.0.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-s2-1.1.7-r44h4b309dc_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-scales-1.4.0-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-spdata-2.3.4-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-survival-3.8_6-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-systemfonts-1.3.2-r44h74f4acd_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-urlchecker-1.0.1-r44hc72bb7e_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-vctrs-0.7.1-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-xopen-1.0.1-r44hc72bb7e_2.conda
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-biocparallel-1.40.0-r44he5774e6_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-s4arrays-1.6.0-r44h3df3fcb_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-xvector-0.46.0-r44h15a9599_2.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-blob-1.3.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-classint-0.4_11-r44heaba542_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-credentials-2.0.3-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-downlit-0.4.5-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-fontawesome-0.5.3-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-ggplot2-4.0.2-r44h785f33e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-gridextra-2.3-r44hc72bb7e_1007.conda
+https://conda.anaconda.org/conda-forge/noarch/r-hms-1.1.4-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-httpuv-1.6.16-r44h6d565e7_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-httr-1.4.8-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-httr2-1.2.2-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-igraph-2.1.4-r44hf411e2a_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-interp-1.1_6-r44ha36cffa_3.conda
+https://conda.anaconda.org/conda-forge/noarch/r-jquerylib-0.1.4-r44hc72bb7e_4.conda
+https://conda.anaconda.org/conda-forge/noarch/r-pheatmap-1.0.13-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-pillar-1.11.1-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-pkgbuild-1.4.8-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-purrr-1.2.1-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rdpack-2.6.6-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-sass-0.4.10-r44h3697838_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-stringr-1.6.0-r44h785f33e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-textshaping-1.0.5-r44h74f4acd_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-tidyselect-1.2.1-r44hc72bb7e_2.conda
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-sparsearray-1.6.0-r44h3df3fcb_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-ucsc.utils-1.2.0-r44h9ee0642_1.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-bslib-0.10.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-gert-2.3.1-r44h5e22a44_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-ggbeeswarm-0.7.3-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-ggrepel-0.9.6-r44h3697838_2.conda
+https://conda.anaconda.org/conda-forge/noarch/r-gh-1.5.0-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-latticeextra-0.6_31-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-pkgload-1.5.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-progress-1.2.3-r44hc72bb7e_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-ragg-1.5.1-r44h9f1dc4d_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rcmdcheck-1.4.0-r44h785f33e_4.conda
+https://conda.anaconda.org/conda-forge/noarch/r-reformulas-0.4.4-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-rsqlite-2.4.6-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-sf-1.1_0-r44h1d36251_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-tibble-3.3.1-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-viridis-0.6.5-r44hc72bb7e_2.conda
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-delayedarray-0.32.0-r44h3df3fcb_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-genomeinfodb-1.42.0-r44hdfd78af_2.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/r-dplyr-1.2.0-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-ggrastr-1.0.2-r44hc72bb7e_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-lme4-1.1_38-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rematch2-2.1.2-r44hc72bb7e_5.conda
+https://conda.anaconda.org/conda-forge/noarch/r-rmarkdown-2.30-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-roxygen2-7.3.3-r44h3697838_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-shiny-1.13.0-r44h785f33e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-spdep-1.4_2-r44h54b55ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-usethis-3.2.1-r44hc72bb7e_1.conda
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-beachmat-2.22.0-r44he5774e6_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-biostrings-2.74.0-r44h3df3fcb_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-delayedmatrixstats-1.28.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-genomicranges-1.58.0-r44h3df3fcb_2.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-hdf5array-1.34.0-r44h15a9599_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-residualmatrix-1.16.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-scaledmatrix-1.14.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-htmlwidgets-1.6.4-r44h785f33e_4.conda
+https://conda.anaconda.org/conda-forge/noarch/r-miniui-0.1.2-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/noarch/r-pkgdown-2.2.0-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-tidyr-1.3.2-r44h3697838_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-waldo-0.6.2-r44hc72bb7e_1.conda
+https://conda.anaconda.org/bioconda/noarch/bioconductor-annotationfilter-1.30.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-biocsingular-1.22.0-r44he5774e6_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-keggrest-1.46.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-rsamtools-2.22.0-r44h77050f0_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-summarizedexperiment-1.36.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-dbplyr-2.5.2-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/noarch/r-htmltable-2.4.3-r44hc72bb7e_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-profvis-0.4.0-r44h54b55ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-testthat-3.3.2-r44h3697838_0.conda
+https://conda.anaconda.org/bioconda/noarch/bioconductor-annotationdbi-1.68.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-biocfilecache-2.14.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-genomicalignments-1.42.0-r44h3df3fcb_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-singlecellexperiment-1.28.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/r-devtools-2.4.6-r44hc72bb7e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/r-hmisc-5.2_5-r44heaba542_0.conda
+https://conda.anaconda.org/bioconda/noarch/bioconductor-biomart-2.62.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-rtracklayer-1.66.0-r44h15a9599_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-scuttle-1.16.0-r44he5774e6_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-batchelor-1.22.0-r44he5774e6_0.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-bsgenome-1.74.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-genomicfeatures-1.58.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-ensembldb-2.30.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-variantannotation-1.52.0-r44h15a9599_1.tar.bz2
+https://conda.anaconda.org/bioconda/linux-64/bioconductor-biovizbase-1.54.0-r44h3df3fcb_1.tar.bz2
+https://conda.anaconda.org/bioconda/noarch/bioconductor-gviz-1.50.0-r44hdfd78af_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/conda-24.9.2-py312h7900ff3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/conda-libmamba-solver-24.9.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/mamba-1.5.12-py312h9460a1c_2.conda
+
+## ---- Python environment: conda base python (/opt/conda/bin/python)
+## python --version: Python 3.12.7
+## pip freeze --all
+archspec @ file:///home/conda/feedstock_root/build_artifacts/archspec_1708969572489/work
+argcomplete @ file:///home/conda/feedstock_root/build_artifacts/argcomplete_1760974912231/work
+boltons @ file:///home/conda/feedstock_root/build_artifacts/boltons_1711936407380/work
+Brotli @ file:///home/conda/feedstock_root/build_artifacts/brotli-split_1725267488082/work
+certifi @ file:///home/conda/feedstock_root/build_artifacts/certifi_1772001073725/work/certifi
+cffi @ file:///home/conda/feedstock_root/build_artifacts/cffi_1725560558132/work
+charset-normalizer @ file:///home/conda/feedstock_root/build_artifacts/charset-normalizer_1728479282467/work
+colorama @ file:///home/conda/feedstock_root/build_artifacts/colorama_1666700638685/work
+conda @ file:///home/conda/feedstock_root/build_artifacts/conda_1729155160285/work
+conda-libmamba-solver @ file:///home/conda/feedstock_root/build_artifacts/conda-libmamba-solver_1727359833193/work/src
+conda-package-handling @ file:///home/conda/feedstock_root/build_artifacts/conda-package-handling_1729006966809/work
+conda_package_streaming @ file:///home/conda/feedstock_root/build_artifacts/conda-package-streaming_1729004031731/work
+distro @ file:///home/conda/feedstock_root/build_artifacts/distro_1704321475663/work
+frozendict @ file:///home/conda/feedstock_root/build_artifacts/frozendict_1728841327252/work
+h2 @ file:///home/conda/feedstock_root/build_artifacts/h2_1634280454336/work
+hpack==4.0.0
+hyperframe @ file:///home/conda/feedstock_root/build_artifacts/hyperframe_1619110129307/work
+idna @ file:///home/conda/feedstock_root/build_artifacts/idna_1726459485162/work
+jsonpatch @ file:///home/conda/feedstock_root/build_artifacts/jsonpatch_1695536281965/work
+jsonpointer @ file:///home/conda/feedstock_root/build_artifacts/jsonpointer_1725302935093/work
+libmambapy @ file:///home/conda/feedstock_root/build_artifacts/mamba-split_1749642093145/work/libmambapy
+mamba @ file:///home/conda/feedstock_root/build_artifacts/mamba-split_1749642093145/work/mamba
+menuinst @ file:///home/conda/feedstock_root/build_artifacts/menuinst_1731146972698/work
+nlopt==2.10.1
+numpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_numpy_1770098484/work/dist/numpy-2.4.2-cp312-cp312-linux_x86_64.whl#sha256=b7bef5ec2cd1cc474384a65c015869d8df9b26ffcb0de8674705011d77d42046
+packaging @ file:///home/conda/feedstock_root/build_artifacts/packaging_1731456981915/work
+pip @ file:///home/conda/feedstock_root/build_artifacts/pip_1730203705538/work
+platformdirs @ file:///home/conda/feedstock_root/build_artifacts/platformdirs_1726613481435/work
+pluggy @ file:///home/conda/feedstock_root/build_artifacts/pluggy_1713667077545/work
+pycosat @ file:///home/conda/feedstock_root/build_artifacts/pycosat_1696355774225/work
+pycparser @ file:///home/conda/feedstock_root/build_artifacts/pycparser_1711811537435/work
+PySocks @ file:///home/conda/feedstock_root/build_artifacts/pysocks_1661604839144/work
+PyYAML @ file:///home/conda/feedstock_root/build_artifacts/pyyaml_1770223234623/work
+requests @ file:///home/conda/feedstock_root/build_artifacts/requests_1717057054362/work
+ruamel.yaml @ file:///home/conda/feedstock_root/build_artifacts/ruamel.yaml_1728764986945/work
+ruamel.yaml.clib @ file:///home/conda/feedstock_root/build_artifacts/ruamel.yaml.clib_1728724466132/work
+setuptools==75.3.0
+toml @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_toml_1764486833/work
+tomlkit @ file:///home/conda/feedstock_root/build_artifacts/tomlkit_1768476518220/work
+tqdm @ file:///home/conda/feedstock_root/build_artifacts/tqdm_1730926118411/work
+truststore @ file:///home/conda/feedstock_root/build_artifacts/truststore_1729762363021/work
+urllib3 @ file:///home/conda/feedstock_root/build_artifacts/urllib3_1726496430923/work
+wheel==0.45.0
+xmltodict @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_xmltodict_1771770296/work
+yq @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_yq_1749219684/work
+zstandard==0.25.0
+
+## ---- dpkg-query -W (system packages)
+adduser	3.118ubuntu2
+apt	2.0.10
+base-files	11ubuntu5.8
+base-passwd	3.5.47
+bash	5.0-6ubuntu1.2
+bsdutils	1:2.34-0.1ubuntu9.6
+bzip2	1.0.8-2
+ca-certificates	20240203~20.04.1
+coreutils	8.30-3ubuntu2
+dash	0.5.10.2-6
+debconf	1.5.73
+debianutils	4.9.1
+diffutils	1:3.7-3
+dpkg	1.19.7ubuntu3.2
+e2fsprogs	1.45.5-2ubuntu1.2
+fdisk	2.34-0.1ubuntu9.6
+findutils	4.7.0-1ubuntu1
+gcc-10-base	10.5.0-1ubuntu1~20.04
+git	1:2.25.1-1ubuntu3.13
+git-man	1:2.25.1-1ubuntu3.13
+gpgv	2.2.19-3ubuntu2.2
+grep	3.4-1
+gzip	1.10-0ubuntu4.1
+hostname	3.23
+init-system-helpers	1.57
+libacl1	2.2.53-6
+libapt-pkg6.0	2.0.10
+libasn1-8-heimdal	7.7.0+dfsg-1ubuntu1.4
+libattr1	1:2.4.48-5
+libaudit-common	1:2.8.5-2ubuntu6
+libaudit1	1:2.8.5-2ubuntu6
+libblkid1	2.34-0.1ubuntu9.6
+libbrotli1	1.0.7-6ubuntu0.1
+libbz2-1.0	1.0.8-2
+libc-bin	2.31-0ubuntu9.16
+libc6	2.31-0ubuntu9.16
+libcap-ng0	0.7.9-2.1build1
+libcom-err2	1.45.5-2ubuntu1.2
+libcrypt1	1:4.4.10-10ubuntu4
+libcurl3-gnutls	7.68.0-1ubuntu2.24
+libdb5.3	5.3.28+dfsg1-0.6ubuntu2
+libdebconfclient0	0.251ubuntu1
+liberror-perl	0.17029-1
+libexpat1	2.2.9-1ubuntu0.7
+libext2fs2	1.45.5-2ubuntu1.2
+libfdisk1	2.34-0.1ubuntu9.6
+libffi7	3.3-4
+libgcc-s1	10.5.0-1ubuntu1~20.04
+libgcrypt20	1.8.5-5ubuntu1.1
+libgdbm-compat4	1.18.1-5
+libgdbm6	1.18.1-5
+libgmp10	2:6.2.0+dfsg-4ubuntu0.1
+libgnutls30	3.6.13-2ubuntu1.11
+libgpg-error0	1.37-1
+libgssapi-krb5-2	1.17-6ubuntu4.7
+libgssapi3-heimdal	7.7.0+dfsg-1ubuntu1.4
+libhcrypto4-heimdal	7.7.0+dfsg-1ubuntu1.4
+libheimbase1-heimdal	7.7.0+dfsg-1ubuntu1.4
+libheimntlm0-heimdal	7.7.0+dfsg-1ubuntu1.4
+libhogweed5	3.5.1+really3.5.1-2ubuntu0.2
+libhx509-5-heimdal	7.7.0+dfsg-1ubuntu1.4
+libidn2-0	2.2.0-2
+libk5crypto3	1.17-6ubuntu4.7
+libkeyutils1	1.6-6ubuntu1.1
+libkrb5-26-heimdal	7.7.0+dfsg-1ubuntu1.4
+libkrb5-3	1.17-6ubuntu4.7
+libkrb5support0	1.17-6ubuntu4.7
+libldap-2.4-2	2.4.49+dfsg-2ubuntu1.10
+libldap-common	2.4.49+dfsg-2ubuntu1.10
+liblz4-1	1.9.2-2ubuntu0.20.04.1
+liblzma5	5.2.4-1ubuntu1.1
+libmount1	2.34-0.1ubuntu9.6
+libncurses6	6.2-0ubuntu2.1
+libncursesw6	6.2-0ubuntu2.1
+libnettle7	3.5.1+really3.5.1-2ubuntu0.2
+libnghttp2-14	1.40.0-1ubuntu0.3
+libp11-kit0	0.23.20-1ubuntu0.1
+libpam-modules	1.3.1-5ubuntu4.7
+libpam-modules-bin	1.3.1-5ubuntu4.7
+libpam-runtime	1.3.1-5ubuntu4.7
+libpam0g	1.3.1-5ubuntu4.7
+libpcre2-8-0	10.34-7ubuntu0.1
+libpcre3	2:8.39-12ubuntu0.1
+libperl5.30	5.30.0-9ubuntu0.5
+libprocps8	2:3.3.16-1ubuntu2.4
+libpsl5	0.21.0-1ubuntu1
+libroken18-heimdal	7.7.0+dfsg-1ubuntu1.4
+librtmp1	2.4+20151223.gitfa8646d.1-2build1
+libsasl2-2	2.1.27+dfsg-2ubuntu0.1
+libsasl2-modules-db	2.1.27+dfsg-2ubuntu0.1
+libseccomp2	2.5.1-1ubuntu1~20.04.2
+libselinux1	3.0-1build2
+libsemanage-common	3.0-1build2
+libsemanage1	3.0-1build2
+libsepol1	3.0-1ubuntu0.1
+libsmartcols1	2.34-0.1ubuntu9.6
+libsqlite3-0	3.31.1-4ubuntu0.6
+libss2	1.45.5-2ubuntu1.2
+libssh-4	0.9.3-2ubuntu2.5
+libssl1.1	1.1.1f-1ubuntu2.23
+libstdc++6	10.5.0-1ubuntu1~20.04
+libsystemd0	245.4-4ubuntu3.24
+libtasn1-6	4.16.0-2
+libtinfo6	6.2-0ubuntu2.1
+libudev1	245.4-4ubuntu3.24
+libunistring2	0.9.10-2
+libuuid1	2.34-0.1ubuntu9.6
+libwind0-heimdal	7.7.0+dfsg-1ubuntu1.4
+libzstd1	1.4.4+dfsg-3ubuntu0.1
+login	1:4.8.1-1ubuntu5.20.04.5
+logsave	1.45.5-2ubuntu1.2
+lsb-base	11.1.0ubuntu2
+mawk	1.3.4.20200120-2
+mount	2.34-0.1ubuntu9.6
+ncurses-base	6.2-0ubuntu2.1
+ncurses-bin	6.2-0ubuntu2.1
+openssl	1.1.1f-1ubuntu2.23
+passwd	1:4.8.1-1ubuntu5.20.04.5
+perl	5.30.0-9ubuntu0.5
+perl-base	5.30.0-9ubuntu0.5
+perl-modules-5.30	5.30.0-9ubuntu0.5
+procps	2:3.3.16-1ubuntu2.4
+sed	4.7-1
+sensible-utils	0.0.12+nmu1
+sysvinit-utils	2.96-2.1ubuntu1
+tar	1.30+dfsg-7ubuntu0.20.04.4
+tini	0.18.0-1
+ubuntu-keyring	2020.02.11.4
+util-linux	2.34-0.1ubuntu9.6
+wget	1.20.3-1ubuntu2.1
+zlib1g	1:1.2.11.dfsg-2ubuntu1.5

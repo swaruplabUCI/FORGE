@@ -20,6 +20,22 @@ From: python:3.11.8-slim
       graph-tool via miniforge (in a dedicated /opt/miniforge3/envs/gt environment;
         callable as /opt/miniforge3/envs/gt/bin/python — DO NOT shadow the system python)
 
+    PINNING (2026-12, manuscript revision R2-Major-2): every package this recipe
+    names is pinned to the version inside the PRODUCTION SIF that produced the
+    manuscript results (scenicplus.sif, sha256 392e8c77766652a6995741224849053ddf5924aeb2d4c481785399f094991bb7).
+    The production SIF was assembled from a sandbox by mac_build_containers.sh
+    (with the patch steps that are folded into this recipe), not by building this
+    file; this recipe has not been rebuilt since pinning. The complete resolved
+    environment (pip freeze --all / R / conda / dpkg) is in locks/scenicplus.lock.txt,
+    which is the authoritative record.
+    Base image: python:3.11.8-slim (fixed tag; Debian 12.5, Python 3.11.8 as in production).
+    scenicplus @ 840dab8 ships a fully pinned requirements.txt (== pins) but leaves its
+    four git dependencies on branch heads. The production SIF matches every == pin;
+    the git dependencies are pinned below to the commits production contains:
+      pycisTopic 787ce42, pycistarget 03e886e, pySCENIC 06bafba, LoomXpy 61995ff.
+    graph-tool env: Miniforge3 26.1.1-3 (the release whose installer record matches
+    production), env packages pinned to the production builds.
+
     Two post-install patches are applied to vendored Python files:
       1. pycisTopic gene_annotation.py — BioMart .astype(str) fix (aertslab/pycisTopic#215)
       2. gensim matutils.py — scipy.linalg.triu removed in scipy 1.12; replace with numpy.triu
@@ -62,14 +78,25 @@ From: python:3.11.8-slim
     # ----------------------------------------------------------------------
     # Pre-install tricky build deps (pybedtools requires setuptools < 70)
     # ----------------------------------------------------------------------
-    pip install --no-cache-dir pip==24.0 "setuptools<70" wheel Cython numpy
-    pip install --no-cache-dir pybedtools
+    pip install --no-cache-dir "pip==24.0" "setuptools==65.5.1" "wheel==0.43.0" "Cython==0.29.37" "numpy==1.26.4"
+    pip install --no-cache-dir "pybedtools==0.9.1"
 
     # ----------------------------------------------------------------------
     # SCENIC+ (pulls in pycisTopic, pycistarget, pySCENIC, LoomXpy as deps)
     # ----------------------------------------------------------------------
-    pip install --no-cache-dir \
-        "git+https://github.com/aertslab/scenicplus.git"
+    SCENICPLUS_SHA=840dab85de3044846234c157e327b6ea0290abfb
+    pip install --no-cache-dir --no-deps \
+        "pycistopic @ git+https://github.com/aertslab/pycisTopic@787ce422a37f5975b0ebb9e7b19eeaed44847501" \
+        "pycistarget @ git+https://github.com/aertslab/pycistarget@03e886e9c94bac6a8fd56dde5588ad9824ad4611" \
+        "pyscenic @ git+https://github.com/aertslab/pySCENIC@06bafba412792f6efa5a552a23bb221cc3bdea1b" \
+        "loomxpy @ git+https://github.com/aertslab/LoomXpy@61995ff10940968eac2cee8fe48300ab477a15d0"
+    # scenicplus's own fully pinned dependency set, minus its unpinned git lines
+    curl -fsSL "https://raw.githubusercontent.com/aertslab/scenicplus/${SCENICPLUS_SHA}/requirements.txt" \
+        | grep -vE '@ git\+' > /tmp/scenicplus_requirements_pinned.txt
+    pip install --no-cache-dir -r /tmp/scenicplus_requirements_pinned.txt
+    pip install --no-cache-dir --no-deps \
+        "scenicplus @ git+https://github.com/aertslab/scenicplus.git@${SCENICPLUS_SHA}"
+    rm -f /tmp/scenicplus_requirements_pinned.txt
 
     # ----------------------------------------------------------------------
     # Patch 1: pycisTopic gene_annotation.py BioMart .astype(str) fix.
@@ -97,7 +124,7 @@ From: python:3.11.8-slim
     # ----------------------------------------------------------------------
     # Snakemake + PuLP (linear program solver for Snakemake's scheduler)
     # ----------------------------------------------------------------------
-    pip install --no-cache-dir snakemake pulp
+    pip install --no-cache-dir "snakemake==8.5.5" "pulp==2.8.0"
 
     # ----------------------------------------------------------------------
     # graph-tool via miniforge (no pip support — Boost/CGAL C++ library).
@@ -111,11 +138,13 @@ From: python:3.11.8-slim
     # directly: /opt/miniforge3/envs/gt/bin/python <script>.
     # ----------------------------------------------------------------------
     wget -q -O /tmp/miniforge.sh \
-        "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh"
+        "https://github.com/conda-forge/miniforge/releases/download/26.1.1-3/Miniforge3-26.1.1-3-Linux-x86_64.sh"
     bash /tmp/miniforge.sh -b -p /opt/miniforge3
     rm /tmp/miniforge.sh
     /opt/miniforge3/bin/conda create -y -n gt -c conda-forge \
-        graph-tool python=3.11 pandas mudata anndata h5py
+        "graph-tool=2.98=py311hcde7212_101" "graph-tool-base=2.98=py311h7e7e4be_101" \
+        "python=3.11.15=hd63d673_0_cpython" "pandas=2.3.3=py311hed34c8f_2" \
+        "mudata=0.3.3=pyhd8ed1ab_0" "anndata=0.12.10=pyhd8ed1ab_0" "h5py=3.16.0=nompi_py311hfef529e_101"
     echo "/opt/miniforge3/envs/gt/lib" > /etc/ld.so.conf.d/graph-tool.conf
     ldconfig
 

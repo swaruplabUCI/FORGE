@@ -1,5 +1,5 @@
 Bootstrap: docker
-From: python:3.10-slim
+From: python:3.10.20-slim
 
 %labels
     Author       Luis Solano (Swarup Lab, UCI)
@@ -12,13 +12,24 @@ From: python:3.10-slim
     GPU-accelerated single-cell ATAC container.
 
     Major contents:
-      snapatac2 (latest), MACS3, cykhash, hmmlearn
-      scPrinter (from buenrostrolab/scPrinter HEAD)
+      snapatac2 2.8.0, MACS3 3.0.4, cykhash, hmmlearn
+      scPrinter 1.2.1.dev14 (buenrostrolab/scPrinter @ 08ff825)
       scATAnno + harmonypy + leidenalg (reference-based cell type annotation)
       cupy-cuda12x 13.x + rmm-cu12 24.x  (numpy-1.x-compatible series)
       torch (CUDA 12.8 wheel)
       pygenometracks, deeptools (numpy<2.0 re-pinned after install)
       kaleido 0.2.1 (pinned; later versions break plotly write_image)
+
+    PINNING (2026-12, manuscript revision R2-Major-2): every package this recipe
+    names is pinned to the version inside the PRODUCTION SIF that produced the
+    manuscript results (snapatac_extended.sif, sha256 2679b4cfc2843d253a34cd6d1822fb612d40588001f03b5efb476f7016bb3e13).
+    The production SIF was assembled from a sandbox by mac_build_containers.sh
+    (with the patch steps that are folded into this recipe), not by building this
+    file; this recipe has not been rebuilt since pinning. The complete resolved
+    environment (pip freeze --all / R / conda / dpkg) is in locks/snapatac_extended.lock.txt,
+    which is the authoritative record.
+    Base image: python:3.10.20-slim (Debian 13.3, Python 3.10.20, as in the production SIF;
+      production used the then-current python:3.10-slim tag, digest not recorded).
 
     Build:
       singularity build --fakeroot snapatac_extended.sif snapatac_extended.def
@@ -43,8 +54,8 @@ From: python:3.10-slim
     # MACS3 + cykhash + numerical prerequisites
     # ----------------------------------------------------------------------
     pip install --no-cache-dir \
-        Cython numpy scipy scikit-learn \
-        cykhash hmmlearn macs3
+        "Cython==3.2.4" "numpy==1.26.4" "scipy==1.15.3" "scikit-learn==1.7.2" \
+        "cykhash==2.0.1" "hmmlearn==0.3.3" "macs3==3.0.4"
 
     # ----------------------------------------------------------------------
     # SnapATAC2 + ATAC analysis + plotting libs
@@ -52,16 +63,16 @@ From: python:3.10-slim
     # breaks plotly's write_image() against the plotly version pulled here.
     # ----------------------------------------------------------------------
     pip install --no-cache-dir \
-        snapatac2 pyranges sorted_nearest ncls \
-        "kaleido==0.2.1" plotly statsmodels polars psutil \
-        bioframe pysam pybedtools \
-        MOODS-python ema_pytorch \
-        hatchling hatch-vcs \
-        biopython pyfaidx anndata scanpy \
-        pygenometracks deeptools
+        "snapatac2==2.8.0" "pyranges==0.1.4" "sorted_nearest==0.0.41" "ncls==0.0.70" \
+        "kaleido==0.2.1" "plotly==5.24.1" "statsmodels==0.14.6" "polars==1.39.0" "psutil==7.2.2" \
+        "bioframe==0.8.0" "pysam==0.23.3" "pybedtools==0.12.0" \
+        "MOODS-python==1.9.4.1" "ema_pytorch==0.7.9" \
+        "hatchling==1.29.0" "hatch-vcs==0.5.0" \
+        "biopython==1.86" "pyfaidx==0.7.2.2" "anndata==0.10.9" "scanpy==1.11.5" \
+        "pygenometracks==3.9" "deeptools==3.5.6"
 
     # deeptools transitively pulls numpy 2.x; pin back to 1.x for snapatac2.
-    pip install --no-cache-dir "numpy<2.0"
+    pip install --no-cache-dir "numpy==1.26.4"
 
     # ----------------------------------------------------------------------
     # PyTorch (CUDA 12.8) + scPrinter
@@ -69,14 +80,14 @@ From: python:3.10-slim
     # versions that fight our torch / numpy pins. Its runtime deps are
     # installed manually in the step above.
     # ----------------------------------------------------------------------
-    pip install --no-cache-dir h5py pandas
-    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu128
+    pip install --no-cache-dir "h5py==3.16.0" "pandas==2.1.1"
+    pip install --no-cache-dir "torch==2.10.0" --index-url https://download.pytorch.org/whl/cu128
     pip install --no-cache-dir \
-        dna_features_viewer pyBigWig gffutils \
-        wandb logomaker shap tangermeme adjustText \
-        pynndescent umap-learn
+        "dna_features_viewer==3.1.5" "pyBigWig==0.3.25" "gffutils==0.13" \
+        "wandb==0.25.1" "logomaker==0.8.7" "shap==0.49.1" "tangermeme==1.0.3" "adjustText==1.3.0" \
+        "pynndescent==0.6.0" "umap-learn==0.5.11"
     pip install --no-cache-dir --no-deps \
-        "git+https://github.com/buenrostrolab/scPrinter.git"
+        "scprinter @ git+https://github.com/buenrostrolab/scPrinter.git@08ff8250f54e43cdafb3936baf454b41b3ca8564"
 
     # ----------------------------------------------------------------------
     # GPU chromVAR: cupy + rmm pinned to numpy-1.x-compatible series.
@@ -86,12 +97,11 @@ From: python:3.10-slim
     #   rmm 25.x also pulls numpy 2.x; pin to 24.x.
     #   cuda-bindings 12.9.4 matches what torch 2.10 expects.
     # ----------------------------------------------------------------------
-    pip install --no-cache-dir "numpy<2.0" "cuda-bindings==12.9.4"
-    pip install --no-cache-dir "cupy-cuda12x>=13.0,<14"
-    pip install --no-cache-dir "rmm-cu12>=24.0,<25" || { \
-        echo "rmm-cu12 24.x not directly resolvable, installing with --no-deps..."; \
-        pip install --no-cache-dir --no-deps rmm-cu12 librmm-cu12; \
-        pip install --no-cache-dir rapids-logger; }
+    pip install --no-cache-dir "numpy==1.26.4" "cuda-bindings==12.9.4"
+    pip install --no-cache-dir "cupy-cuda12x==13.6.0"
+    # Production resolved rmm-cu12 24.12.1 directly (the former --no-deps fallback
+    # with librmm-cu12/rapids-logger was not used: neither is in the production SIF).
+    pip install --no-cache-dir "rmm-cu12==24.12.1"
 
     # Verify numpy stayed at 1.x (canary against silent regressions)
     python -c "import numpy; assert int(numpy.__version__.split('.')[0]) < 2, numpy.__version__; print('numpy', numpy.__version__, 'OK (1.x)')"
@@ -100,7 +110,7 @@ From: python:3.10-slim
     # scATAnno: reference-based scATAC cell type annotation
     # Uses snapatac2 spectral embedding + KNN + Harmony batch correction.
     # ----------------------------------------------------------------------
-    pip install --no-cache-dir scATAnno harmonypy leidenalg python-igraph
+    pip install --no-cache-dir "scATAnno==1.0.2" "harmonypy==0.2.0" "leidenalg==0.11.0" "python-igraph==1.0.0"
 
 %test
     set -e

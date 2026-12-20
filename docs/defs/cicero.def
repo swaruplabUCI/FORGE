@@ -1,5 +1,5 @@
 Bootstrap: docker
-From: condaforge/mambaforge:latest
+From: condaforge/mambaforge:24.9.2-0
 
 %labels
     Author       Luis Solano (Swarup Lab, UCI)
@@ -14,12 +14,26 @@ From: condaforge/mambaforge:latest
 
     Major contents:
       R 4.4 from conda-forge
-      Cicero (cole-trapnell-lab/cicero-release @ monocle3 branch)
-      Monocle3 (cole-trapnell-lab/monocle3)
-      BPCells (bnprks/BPCells)
+      Cicero 1.3.9 (cole-trapnell-lab/cicero-release @ 495ef0d, monocle3 branch)
+      Monocle3 1.4.26 (cole-trapnell-lab/monocle3 @ 4f4239a)
+      BPCells 0.3.1 (bnprks/BPCells @ c293a0a)
       Bioconductor 3.20: rtracklayer, Gviz, GenomicRanges, S4Vectors,
         IRanges, SingleCellExperiment, SummarizedExperiment, batchelor,
         HDF5Array, DelayedArray, DelayedMatrixStats, limma, Biobase
+
+    PINNING (2026-12, manuscript revision R2-Major-2): every package this recipe
+    names is pinned to the version inside the PRODUCTION SIF that produced the
+    manuscript results (cicero.sif, sha256 dc11280027ce23d2fe696cb23e05736330938b0cf79a3618ecaa638fc567f165).
+    The production SIF was assembled from a sandbox by mac_build_containers.sh
+    (with the patch steps that are folded into this recipe), not by building this
+    file; this recipe has not been rebuilt since pinning. The complete resolved
+    environment (pip freeze --all / R / conda / dpkg) is in locks/cicero.lock.txt,
+    which is the authoritative record.
+    Base image: condaforge/mambaforge:24.9.2-0 (the base installer record inside the production
+      SIF is Miniforge/conda 24.9.2 of 2024-11-13; production used the then-identical
+      :latest tag, digest not recorded).
+    The mamba solve below pins every named package to its production version; the
+    full solved conda environment (459 packages, exact builds) is in the lock file.
 
     Important: an Renviron.site file is baked in that blanks R_LIBS_USER,
     R_LIBS, and R_LIBS_SITE. This prevents personal R libraries on the
@@ -46,32 +60,32 @@ From: condaforge/mambaforge:latest
     # dependencies; the rest go through CRAN below.
     # ----------------------------------------------------------------------
     mamba install -y -c bioconda -c conda-forge \
-        r-base=4.4 \
-        r-devtools r-remotes r-biocmanager \
-        r-optparse r-data.table r-matrix r-ggplot2 \
-        r-dplyr r-tidyr r-stringr r-pheatmap r-igraph \
-        r-rcpp r-gtools r-xml r-png r-rcurl \
-        r-ggrepel r-grr r-nloptr r-lme4 r-cairo \
-        r-units r-sf r-s2 r-spdep r-ggrastr \
-        bioconductor-rtracklayer \
-        bioconductor-gviz \
-        bioconductor-genomicranges \
-        bioconductor-genomeinfodb \
-        bioconductor-iranges \
-        bioconductor-s4vectors \
-        bioconductor-biocgenerics \
-        bioconductor-singlecellexperiment \
-        bioconductor-summarizedexperiment \
-        bioconductor-delayedarray \
-        bioconductor-delayedmatrixstats \
-        bioconductor-limma \
-        bioconductor-batchelor \
-        bioconductor-hdf5array \
-        bioconductor-biobase \
-        procps-ng \
-        compilers pkg-config make git cmake \
-        zlib libxml2 libpng hdf5 bzip2 xz curl openssl \
-        udunits2 cairo abseil-cpp \
+        r-base=4.4.3 \
+        r-devtools=2.4.6 r-remotes=2.5.0 r-biocmanager=1.30.27 \
+        r-optparse=1.7.5 r-data.table=1.17.8 r-matrix=1.7_4 r-ggplot2=4.0.2 \
+        r-dplyr=1.2.0 r-tidyr=1.3.2 r-stringr=1.6.0 r-pheatmap=1.0.13 r-igraph=2.1.4 \
+        r-rcpp=1.1.1 r-gtools=3.9.5 r-xml=3.99_0.22 r-png=0.1_8 r-rcurl=1.98_1.17 \
+        r-ggrepel=0.9.6 r-grr=0.9.5 r-nloptr=2.2.1 r-lme4=1.1_38 r-cairo=1.7_0 \
+        r-units=1.0_0 r-sf=1.1_0 r-s2=1.1.7 r-spdep=1.4_2 r-ggrastr=1.0.2 \
+        bioconductor-rtracklayer=1.66.0 \
+        bioconductor-gviz=1.50.0 \
+        bioconductor-genomicranges=1.58.0 \
+        bioconductor-genomeinfodb=1.42.0 \
+        bioconductor-iranges=2.40.0 \
+        bioconductor-s4vectors=0.44.0 \
+        bioconductor-biocgenerics=0.52.0 \
+        bioconductor-singlecellexperiment=1.28.0 \
+        bioconductor-summarizedexperiment=1.36.0 \
+        bioconductor-delayedarray=0.32.0 \
+        bioconductor-delayedmatrixstats=1.28.0 \
+        bioconductor-limma=3.62.1 \
+        bioconductor-batchelor=1.22.0 \
+        bioconductor-hdf5array=1.34.0 \
+        bioconductor-biobase=2.66.0 \
+        procps-ng=4.0.6 \
+        compilers=1.11.0 pkg-config=0.29.2 make=4.4.1 git=2.53.0 cmake=4.2.3 \
+        zlib=1.3.1 libxml2=2.15.2 libpng=1.6.55 hdf5=1.14.6 bzip2=1.0.8 xz=5.8.2 curl=8.19.0 openssl=3.6.1 \
+        udunits2=2.2.28 cairo=1.18.4 abseil-cpp=20220623.0 \
         || echo "mamba exited non-zero (expected on libxml2 self-upgrade) — verifying R below"
 
     # Verify R is functional after the mamba solve (independent of mamba's exit code)
@@ -111,9 +125,10 @@ RENVIRON
     # ----------------------------------------------------------------------
     export PATH=/opt/conda/bin:$PATH
     Rscript -e 'BiocManager::install(version = "3.20", ask = FALSE, update = FALSE)'
-    Rscript -e 'remotes::install_github("bnprks/BPCells/r", upgrade = "never")'
-    Rscript -e 'devtools::install_github("cole-trapnell-lab/monocle3", upgrade = "never"); library(monocle3); cat("monocle3 OK\n")'
-    Rscript -e 'devtools::install_github("cole-trapnell-lab/cicero-release", ref = "monocle3", upgrade = "never"); library(cicero); cat("cicero OK\n")'
+    Rscript -e 'remotes::install_github("bnprks/BPCells/r", ref = "c293a0a34e653c395c8e9bf9ed3133107324d7b7", upgrade = "never")'
+    Rscript -e 'devtools::install_github("cole-trapnell-lab/monocle3", ref = "4f4239a0afb0dd1941a0359ba6bec95eb0ccf628", upgrade = "never"); library(monocle3); cat("monocle3 OK\n")'
+    # 495ef0d is the commit of cicero-release (monocle3 branch) that production installed
+    Rscript -e 'devtools::install_github("cole-trapnell-lab/cicero-release", ref = "495ef0da13cc9ffe55516bfd34f48b671ad55aba", upgrade = "never"); library(cicero); cat("cicero OK\n")'
 
 %environment
     export PATH=/opt/conda/bin:$PATH

@@ -1,64 +1,64 @@
 Bootstrap: docker
-From: rocker/r-ver:4.4.3
+From: rocker/r-ver@sha256:aa952afb35853aaf5c67bd224aa969caf6ad49395d69cf19a586f1554ed3bd05
 
 %labels
     Author       Luis Solano (Swarup Lab, UCI)
     Project      FORGE single-cell multiomics pipeline
     Container    seurat_extended
-    Version      v3.6
-    Description  R: Seurat 5 + hdWGCNA (+ ggforestplot) + CellChat + MAST + edgeR + WGCNA + Bioconductor + baked basilisk env
+    Version      v3.7
+    Description  R: Seurat 5.5.0 + hdWGCNA 0.4.11 (+ ggforestplot) + CellChat + MAST + edgeR + WGCNA + Bioconductor 3.20 + baked basilisk env + offline Enrichr gene sets and MGI mouse-human orthology at /opt/forge/genesets (exact-version pinned rebuild of v3.5 plus additions)
 
 %help
     R container for downstream Seurat-based analyses and gene module discovery.
 
-    Major contents:
-      R 4.4.3 (from rocker/r-ver:4.4.3, Debian bookworm)
-      Seurat 5.4.0, SeuratObject
-      hdWGCNA, CellChat, schard, ggforestplot (from GitHub)
-      WGCNA, MAST + edgeR (single-cell and pseudobulk DE), enrichR
-      (ggforestplot is required by hdWGCNA::PlotDMEsLollipop and is NOT on
-      CRAN — only on GitHub at NightingaleHealth/ggforestplot. Without it
-      baked in, PlotDMEsLollipop tries to autoinstall at runtime and fails
-      on the read-only SIF filesystem.)
-      ggrepel 0.9.6 (pinned; 0.9.7+ requires R >= 4.5)
-      magick (rebuilt from source against HDRI ImageMagick)
-      Bioconductor 3.20: ComplexHeatmap, GSVA, UCell, GeneOverlap,
-        rtracklayer, biomaRt, EnhancedVolcano, zellkonverter, rhdf5, etc.
-      basilisk + zellkonverter anndata env pre-baked at /usr/local/lib/R/site-library/zellkonverter/basilisk/ (via BASILISK_USE_SYSTEM_DIR=1)
+    v3.7 = clean, fully pinned rebuild that reproduces production v3.5 exactly, plus:
+      - ggforestplot 0.1.0 @ NightingaleHealth/ggforestplot 547617e (needed by
+        hdWGCNA::PlotDMEsLollipop; otherwise it tries to install at runtime and
+        fails on the read-only SIF), edgeR 4.4.2 / limma 3.62.2 and their deps
+      - offline Enrichr libraries (GMT) + MGI HOM_MouseHumanSequence.rpt under
+        /opt/forge/genesets/ with MANIFEST.tsv (file, source_url, download_utc,
+        sha256, n_terms, n_unique_genes)
 
-    v3.5 — basilisk env baked into the zellkonverter package dir at
-    /usr/local/lib/R/site-library/zellkonverter/basilisk/ via the
-    BASILISK_USE_SYSTEM_DIR=1 mechanism. Fixes two stacked problems:
-      (a) v3.4 left basilisk's env as an incomplete stub under
-          $XDG_CACHE_HOME/R/basilisk, which the runtime --bind /tmp shadowed
-          on every node, causing CellChat/zellkonverter to fail
-          non-deterministically depending on whether a prior job had
-          populated the host's /tmp.
-      (b) The naive BASILISK_EXTERNAL_DIR=/opt/basilisk_cache bake (tried
-          first in v3.5) put the env at a non-shadowed path but basilisk
-          still tries to acquire a writable lock at the external dir on
-          every obtainEnvironmentPath() call — fails on a read-only SIF.
-    BASILISK_USE_SYSTEM_DIR=1 is the canonical mode for this use case:
-    basilisk treats the env as system-managed, skips locking, and
-    resolves the path statically from the package install dir.
+    Pinning (what makes a rebuild reproduce the same container):
+      base image   rocker/r-ver:4.4.3 by digest (revision c0ab9c6, the v3.5 base)
+      apt          Ubuntu snapshot archive at APT_SNAPSHOT (just before the v3.5 build)
+      R packages   every site-library package installed at the exact version recorded
+                   from v3.5 (lock embedded below, copied to /opt/forge/locks/):
+                     CRAN  -> exact source tarball (CRAN current or Archive)
+                     RSPM  -> same Posit binary snapshot rocker used (p3m 2025-04-10)
+                     Bioc  -> Bioconductor 3.20 (frozen release)
+                     GitHub-> remotes::install_github(ref = <full SHA>)
+                   Packages are installed only from a local repo containing exactly the
+                   locked versions, so nothing newer can be pulled in.
+      NOT pinnable here: the conda envs zellkonverter/basilisk bake at install time
+                   (top-level anndata/python/numpy are pinned by zellkonverter itself;
+                   transitive conda-forge builds such as tzdata/ca-certificates float).
+      Gene sets    downloaded at build time and verified against the sha256 below; the
+                   build FAILS if upstream files change (MGI updates its report weekly),
+                   so keep the archived copies shipped with the release.
 
-    Build:
-      singularity build --fakeroot seurat_extended.sif seurat_extended.def
+    Build (amd64):
+      apptainer build --fakeroot --arch amd64 seurat_extended_v3.7.sif seurat_extended.def
 
-    Run:
-      singularity exec --contain --bind /tmp --bind /your/data \
-        --env R_LIBS_USER=/dev/null \
-        seurat_extended.sif Rscript -e 'library(Seurat); cat("OK\n")'
+    Run (as FORGE does):
+      singularity exec --contain --bind /tmp --env R_LIBS_USER=/dev/null \
+        --env BASILISK_USE_SYSTEM_DIR=1 --env HOME=/tmp \
+        seurat_extended_v3.7.sif Rscript -e 'library(hdWGCNA); library(ggforestplot)'
 
 %post
     set -e
+    export DEBIAN_FRONTEND=noninteractive
+    mkdir -p /opt/forge/build /opt/forge/locks /opt/forge/genesets/enrichr /opt/forge/genesets/orthology
 
-    # ----------------------------------------------------------------------
-    # System dependencies. The libmagick++-6.q16hdri-dev + libgdal/geos/proj/
-    # udunits stack is required for the magick rebuild + sf/spatial packages
-    # that Seurat 5's spatial extensions pull in.
-    # ----------------------------------------------------------------------
-    apt-get update
+    # ------------------------------------------------------------------
+    # 1. apt from the Ubuntu snapshot archive (v3.5 apt state)
+    # ------------------------------------------------------------------
+    APT_SNAPSHOT=20260530T230000Z
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+        if [ -f "$f" ]; then sed -i -E "s#https?://(archive|security)\.ubuntu\.com/ubuntu/?#http://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#g" "$f"; fi
+    done
+    grep -rh "snapshot.ubuntu.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | head -3
+    apt-get -o Acquire::Check-Valid-Until=false update
     apt-get install -y --no-install-recommends \
         libcurl4-openssl-dev libssl-dev libxml2-dev libhdf5-dev \
         libgit2-dev libfontconfig1-dev libfreetype6-dev libpng-dev \
@@ -70,257 +70,595 @@ From: rocker/r-ver:4.4.3
         libgdal-dev libgeos-dev libproj-dev libudunits2-dev \
         libuv1-dev \
         git curl wget procps
-    # NOTE: libuv1-dev is required by fs >= 2.0.0 (released mid-2026), which
-    # dropped its vendored libuv and now expects a system libuv. Older fs 1.x
-    # builds didn't need this. devtools transitively pulls fs through many
-    # routes (testthat, pkgload, roxygen2, etc.), so without libuv1-dev the
-    # entire downstream stack (devtools, hdWGCNA, CellChat) fails to install.
-    # Alternative if libuv1-dev unavailable: set USE_BUNDLED_LIBUV=1 in env.
     rm -rf /var/lib/apt/lists/*
 
-    # ----------------------------------------------------------------------
-    # BiocManager + Bioconductor prereqs for WGCNA (impute, preprocessCore)
-    # ----------------------------------------------------------------------
-    Rscript -e 'if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager", repos = "https://cran.r-project.org"); BiocManager::install(c("impute","preprocessCore"), ask = FALSE, update = FALSE, Ncpus = 4)'
-
-    # ----------------------------------------------------------------------
-    # Pin CRAN packages that dropped R 4.4 support in their latest releases.
-    # Both would otherwise be pulled by the big install.packages() batch
-    # below (Deriv transitively via ggpubr -> rstatix -> car -> pbkrtest
-    # -> doBy -> Deriv). Pinning them here first means the batch install
-    # sees them already present and skips re-installing.
-    #
-    #   ggrepel >= 0.9.7 uses R 4.5+ features
-    #   Deriv   >= 4.2.0 uses R_ClosureFormals (R 4.5+ C API symbol);
-    #                    fails at compile with:
-    #                    "error: 'R_ClosureFormals' was not declared in this scope"
-    # ----------------------------------------------------------------------
-    Rscript -e '
-    install.packages("remotes", repos = "https://cran.r-project.org", Ncpus = 4)
-    if (!requireNamespace("remotes", quietly = TRUE)) stop("FATAL: remotes install failed")
-
-    remotes::install_version("ggrepel", version = "0.9.6", repos = "https://cran.r-project.org", upgrade = "never")
-    if (!requireNamespace("ggrepel", quietly = TRUE)) stop("FATAL: ggrepel 0.9.6 install failed")
-    cat("ggrepel", as.character(packageVersion("ggrepel")), "OK\n")
-
-    remotes::install_version("Deriv", version = "4.1.6", repos = "https://cran.r-project.org", upgrade = "never")
-    if (!requireNamespace("Deriv", quietly = TRUE)) {
-        stop("FATAL: Deriv 4.1.6 install failed. If CRAN archive lookup succeeded but ",
-             "compilation failed, try an earlier version (4.1.5, 4.1.4, 4.1.3). If the ",
-             "archive lookup itself failed, check that install_version can reach CRAN.")
-    }
-    cat("Deriv", as.character(packageVersion("Deriv")), "OK\n")
-    '
-
-    # ----------------------------------------------------------------------
-    # devtools in isolation FIRST.
-    #
-    # Why a separate install: install.packages() with a vector arg does NOT
-    # error on individual package failures — it just warns and continues.
-    # devtools has a heavy dependency tree (gert, credentials, pkgbuild,
-    # pkgload, rcmdcheck, roxygen2, urlchecker, usethis, ...) and any one
-    # of those failing to compile silently leaves devtools missing without
-    # tripping a build error. We then blow up later at install_github() time.
-    # Isolating it + checking requireNamespace() catches the failure where
-    # it happens.
-    # ----------------------------------------------------------------------
-    Rscript -e '
-    install.packages("devtools", repos = "https://cran.r-project.org", Ncpus = 4)
-    if (!requireNamespace("devtools", quietly = TRUE)) {
-        stop("FATAL: devtools failed to install. Scroll up in the build log for ",
-             "ERROR or non-zero exit lines in transitive deps (gert, credentials, ",
-             "pkgbuild, pkgload, rcmdcheck, roxygen2, urlchecker, usethis).")
-    }
-    cat("devtools", as.character(packageVersion("devtools")), "OK\n")
-    '
-
-    # ----------------------------------------------------------------------
-    # Seurat 5 + remaining CRAN packages
-    # ----------------------------------------------------------------------
-    Rscript -e '
-    install.packages("Seurat", repos = "https://cran.r-project.org", Ncpus = 4)
-    install.packages(c(
-        "optparse", "enrichR", "cowplot", "patchwork",
-        "ggpubr", "pheatmap", "tidygraph", "ggraph", "gtools",
-        "WGCNA", "reticulate"
-    ), repos = "https://cran.r-project.org", Ncpus = 4)
-    # Verify every package landed (catches silent install.packages drops)
-    pkgs <- c("Seurat", "curl", "WGCNA", "ggpubr", "ggrepel", "enrichR",
-              "optparse", "cowplot", "patchwork", "pheatmap", "tidygraph",
-              "ggraph", "gtools", "reticulate")
-    fail <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
-    if (length(fail)) stop("FATAL: CRAN packages failed to install: ", paste(fail, collapse = ", "))
-    cat("CRAN install verified —", length(pkgs), "packages OK\n")
-    '
-
-    # ----------------------------------------------------------------------
-    # Rebuild magick from source against HDRI ImageMagick.
-    # Ubuntu/Debian ship only the HDRI variant of ImageMagick 6 and name its
-    # pkg-config file Magick++-6.Q16HDRI.pc. The magick R package's configure
-    # script greps for plain "Magick++". Create a compat symlink so
-    # pkg-config can find it under the expected name, then build from source
-    # (the CRAN binary links against the non-HDRI variant that does not exist
-    # on this system).
-    # ----------------------------------------------------------------------
+    # magick R package is compiled from source against HDRI ImageMagick:
+    # expose Magick++-6.Q16HDRI.pc under the name the configure script expects.
     HDRI_PC=$(find /usr/lib -name "Magick++-6.Q16HDRI.pc" 2>/dev/null | head -1)
-    if [ -z "$HDRI_PC" ]; then
-        echo "FATAL: Magick++-6.Q16HDRI.pc not found under /usr/lib"
-        exit 1
-    fi
-    PC_DIR=$(dirname "$HDRI_PC")
-    ln -sf "$HDRI_PC" "$PC_DIR/Magick++.pc"
-    echo "Symlinked: $PC_DIR/Magick++.pc -> $HDRI_PC"
+    [ -n "$HDRI_PC" ] || { echo "FATAL: Magick++-6.Q16HDRI.pc not found"; exit 1; }
+    PC_DIR=$(dirname "$HDRI_PC"); ln -sf "$HDRI_PC" "$PC_DIR/Magick++.pc"
     export PKG_CONFIG_PATH="$PC_DIR:${PKG_CONFIG_PATH:-}"
-    pkg-config --cflags --libs Magick++ || { echo "FATAL: pkg-config Magick++ still unresolved"; exit 1; }
-    Rscript -e 'install.packages("magick", type = "source", repos = "https://cran.r-project.org", Ncpus = 4); library(magick); cat("magick", as.character(packageVersion("magick")), "OK (from source)\n")'
+    pkg-config --cflags --libs Magick++ >/dev/null
 
-    # ----------------------------------------------------------------------
-    # Bioconductor packages, with BASILISK_USE_SYSTEM_DIR=1 set BEFORE the
-    # install so zellkonverter bakes its anndata conda env into its package
-    # install directory (/usr/local/lib/R/site-library/zellkonverter/basilisk/).
-    #
-    # Why this approach (v3.5):
-    #   basilisk has three operating modes for its conda env cache:
-    #     1. Default — cache lives under tools::R_user_dir("basilisk","cache")
-    #        which resolves under $HOME or $XDG_CACHE_HOME at runtime. Under
-    #        our pipeline's --bind /tmp --env HOME=/tmp, the cache lands at
-    #        /tmp/... and the runtime mount shadows whatever we baked. Bad.
-    #     2. EXTERNAL_DIR — point basilisk at a fixed cache path. Fixes the
-    #        shadowing but basilisk still tries to acquire a write-lock at
-    #        that path on every obtainEnvironmentPath() call. Fails on the
-    #        read-only SIF filesystem. Bad.
-    #     3. SYSTEM_DIR (this one) — basilisk treats envs in the R package's
-    #        install dir as system-managed, resolves paths STATICALLY, and
-    #        SKIPS the lock entirely. Designed exactly for the
-    #        "bake into a read-only container" use case. Good.
-    # ----------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # 2. Offline gene sets, verified by sha256 (values recorded 2026-12-18)
+    # ------------------------------------------------------------------
+    GS=/opt/forge/genesets
+    cat > /opt/forge/build/genesets.sha256 <<'SHAEOF'
+4be7e1b5ed62ab3a8a4837743fa8c9520fc572c5d28dcad8478ed136189908b9  enrichr/GO_Biological_Process_2023.gmt
+fe107911f2e69daba2272687a250328c5ffb08b944464ee29bcb158b75d84344  enrichr/GO_Cellular_Component_2023.gmt
+65bcfb8fa0553482b3759c4c091ef8a3428eb319fa7f8dc2bc1828e0133fe17f  enrichr/GO_Molecular_Function_2023.gmt
+6aabbf753f6d14dd2205f47fc5e461688fa550a9685dffc77d27c28c7fb13df4  enrichr/KEGG_2019_Mouse.gmt
+566763b3402ee1f06612cc48b57e2a0f3f92a9a9e7d1871cc2da9f940e2d609a  enrichr/KEGG_2021_Human.gmt
+a4b786a1ff6e244be5064705e1b18d319117722a292f046d72449364d643062c  enrichr/WikiPathway_2023_Human.gmt
+336be40894733bb22975742c547096c04cb564e3407b80788e4312c69df31823  enrichr/WikiPathways_2019_Mouse.gmt
+6682da058a9459a6236a65dd0c99d1f7ac02fa04d1ea0f68f6b2875f6e34457b  orthology/HOM_MouseHumanSequence.rpt
+SHAEOF
+    cat > /opt/forge/build/genesets.expected_counts.tsv <<'CNTEOF'
+enrichr/GO_Biological_Process_2023.gmt	5407	14698
+enrichr/GO_Cellular_Component_2023.gmt	474	10972
+enrichr/GO_Molecular_Function_2023.gmt	1147	12126
+enrichr/KEGG_2019_Mouse.gmt	303	8551
+enrichr/KEGG_2021_Human.gmt	320	8078
+enrichr/WikiPathway_2023_Human.gmt	801	8044
+enrichr/WikiPathways_2019_Mouse.gmt	176	4558
+orthology/HOM_MouseHumanSequence.rpt	21927	41273
+CNTEOF
+    : > /opt/forge/build/genesets.downloads.tsv
+    fetch() {
+        curl -fsSL --retry 5 --retry-delay 10 -o "$GS/$1" "$2"
+        printf '%s\t%s\t%s\n' "$1" "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /opt/forge/build/genesets.downloads.tsv
+    }
+    for L in GO_Biological_Process_2023 GO_Cellular_Component_2023 GO_Molecular_Function_2023 \
+             KEGG_2021_Human WikiPathway_2023_Human KEGG_2019_Mouse WikiPathways_2019_Mouse; do
+        fetch "enrichr/${L}.gmt" "https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=${L}"
+    done
+    fetch orthology/HOM_MouseHumanSequence.rpt https://www.informatics.jax.org/downloads/reports/HOM_MouseHumanSequence.rpt
+    ( cd "$GS" && sha256sum -c /opt/forge/build/genesets.sha256 ) || { echo "FATAL: gene-set sha256 mismatch (upstream changed?)"; exit 1; }
+    # MANIFEST.tsv. GMT: n_terms = gene-set lines, n_unique_genes = distinct symbols
+    # (",weight" suffixes stripped). Orthology: n_terms = homology classes (DB Class Key),
+    # n_unique_genes = distinct Symbol values (mouse + human).
+    printf 'file\tsource_url\tdownload_utc\tsha256\tn_terms\tn_unique_genes\n' > "$GS/MANIFEST.tsv"
+    while IFS="$(printf '\t')" read -r rel url ts; do
+        sha=$(sha256sum "$GS/$rel" | cut -d' ' -f1)
+        case "$rel" in
+          *.gmt) cnt=$(awk -F'\t' 'NF>=3 && $1!="" {t++; for(i=3;i<=NF;i++) if($i!=""){split($i,a,","); g[a[1]]=1}} END{n=0; for(k in g) n++; printf "%d\t%d", t, n}' "$GS/$rel") ;;
+          *.rpt) cnt=$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++){if($i=="DB Class Key")k=i; if($i=="Symbol")s=i}; next} {c[$k]=1; g[$s]=1} END{n=0;m=0; for(x in c)n++; for(y in g)m++; printf "%d\t%d", n, m}' "$GS/$rel") ;;
+        esac
+        printf '%s\t%s\t%s\t%s\t%s\n' "$rel" "$url" "$ts" "$sha" "$cnt" >> "$GS/MANIFEST.tsv"
+    done < /opt/forge/build/genesets.downloads.tsv
+    cut -f1,5,6 "$GS/MANIFEST.tsv" | tail -n +2 > /opt/forge/build/genesets.counts.tsv
+    sort /opt/forge/build/genesets.expected_counts.tsv > /opt/forge/build/genesets.expected_counts.sorted.tsv
+    sort /opt/forge/build/genesets.counts.tsv > /opt/forge/build/genesets.counts.sorted.tsv
+    diff /opt/forge/build/genesets.expected_counts.sorted.tsv /opt/forge/build/genesets.counts.sorted.tsv || { echo "FATAL: gene-set term/gene counts differ from recorded values"; exit 1; }
+    grep -q "^Inflammatory Response (GO:0006954)	" "$GS/enrichr/GO_Biological_Process_2023.gmt" || { echo "FATAL: spot-check term missing"; exit 1; }
+    chmod -R a+rX "$GS"
+    cat "$GS/MANIFEST.tsv"
+
+    # ------------------------------------------------------------------
+    # 3. R packages at exact versions (lock recorded from production v3.5
+    #    + ggforestplot/edgeR additions)
+    # ------------------------------------------------------------------
+    cat > /opt/forge/locks/seurat_extended.R.lock.tsv <<'LOCKEOF'
+Package	Version	Source	RemoteRepo	RemoteSha
+abind	1.4-8	CRAN		
+annotate	1.84.0	Bioc		
+AnnotationDbi	1.68.0	Bioc		
+askpass	1.2.1	CRAN		
+assorthead	1.0.1	Bioc		
+backports	1.5.1	CRAN		
+base64enc	0.1-6	CRAN		
+basilisk	1.18.0	Bioc		
+basilisk.utils	1.18.0	Bioc		
+beachmat	2.22.0	Bioc		
+BH	1.90.0-1	CRAN		
+Biobase	2.66.0	Bioc		
+BiocFileCache	2.14.0	Bioc		
+BiocGenerics	0.52.0	Bioc		
+BiocIO	1.16.0	Bioc		
+BiocManager	1.30.27	CRAN		
+BiocNeighbors	2.0.1	Bioc		
+BiocParallel	1.40.2	Bioc		
+BiocSingular	1.22.0	Bioc		
+BiocVersion	3.20.0	Bioc		
+biomaRt	2.62.1	Bioc		
+Biostrings	2.74.1	Bioc		
+bit	4.6.0	RSPM		
+bit64	4.6.0-1	RSPM		
+bitops	1.0-9	CRAN		
+blob	1.2.4	RSPM		
+brew	1.0-10	CRAN		
+brio	1.1.5	CRAN		
+broom	1.0.13	CRAN		
+bsicons	0.1.2	RSPM		
+bslib	0.11.0	CRAN		
+cachem	1.1.0	CRAN		
+callr	3.7.6	CRAN		
+car	3.1-5	CRAN		
+carData	3.0-6	CRAN		
+caTools	1.18.3	CRAN		
+CellChat	2.2.0.9001	GitHub	jinworks/CellChat	75253cd0c9e68410e6e721a6d3a0419a1d7e358f
+cellranger	1.1.0	RSPM		
+checkmate	2.3.4	CRAN		
+circlize	0.4.16	RSPM		
+cli	3.6.6	CRAN		
+clipr	0.8.1	CRAN		
+clue	0.3-66	RSPM		
+coda	0.19-4.1	RSPM		
+collapse	2.1.0	RSPM		
+colorspace	2.1-2	CRAN		
+commonmark	2.0.0	CRAN		
+ComplexHeatmap	2.22.0	Bioc		
+conflicted	1.2.0	RSPM		
+corrplot	0.95	CRAN		
+cowplot	1.2.0	CRAN		
+cpp11	0.5.5	CRAN		
+crayon	1.5.3	CRAN		
+credentials	2.0.3	CRAN		
+crosstalk	1.2.2	CRAN		
+curl	7.1.0	CRAN		
+data.table	1.18.4	CRAN		
+DBI	1.2.3	RSPM		
+dbplyr	2.5.0	RSPM		
+DelayedArray	0.32.0	Bioc		
+DelayedMatrixStats	1.28.1	Bioc		
+deldir	2.0-4	CRAN		
+Deriv	4.2.0	CRAN		
+desc	1.4.3	CRAN		
+devtools	2.5.2	CRAN		
+diffobj	0.3.6	CRAN		
+digest	0.6.39	CRAN		
+dir.expiry	1.14.0	Bioc		
+doBy	4.7.1	CRAN		
+docopt	0.7.2	RSPM		
+doParallel	1.0.17	CRAN		
+dotCall64	1.2	CRAN		
+downlit	0.4.5	CRAN		
+dplyr	1.2.1	CRAN		
+dqrng	0.4.1	CRAN		
+dtplyr	1.3.1	RSPM		
+dynamicTreeCut	1.63-1	CRAN		
+edgeR	4.4.2	Bioc		
+ellipsis	0.3.3	CRAN		
+EnhancedVolcano	1.24.0	Bioc		
+enrichR	3.4	CRAN		
+evaluate	1.0.5	CRAN		
+fansi	1.0.7	CRAN		
+farver	2.1.2	CRAN		
+fastcluster	1.3.0	CRAN		
+fastDummies	1.7.6	CRAN		
+fastmap	1.2.0	CRAN		
+filelock	1.0.3	RSPM		
+fitdistrplus	1.2-6	CRAN		
+FNN	1.1.4.1	CRAN		
+fontawesome	0.5.3	CRAN		
+forcats	1.0.0	RSPM		
+foreach	1.5.2	CRAN		
+forecast	9.0.2	CRAN		
+formatR	1.14	RSPM		
+Formula	1.2-5	CRAN		
+fracdiff	1.5-4	CRAN		
+fs	2.1.0	CRAN		
+futile.logger	1.4.3	RSPM		
+futile.options	1.0.1	RSPM		
+future	1.70.0	CRAN		
+future.apply	1.20.2	CRAN		
+gargle	1.5.2	RSPM		
+GeneOverlap	1.42.0	Bioc		
+generics	0.1.4	CRAN		
+GenomeInfoDb	1.42.3	Bioc		
+GenomeInfoDbData	1.2.13	Bioc		
+GenomicAlignments	1.42.0	Bioc		
+GenomicRanges	1.58.0	Bioc		
+gert	2.3.1	CRAN		
+GetoptLong	1.0.5	RSPM		
+gg.gap	1.3	RSPM		
+ggalluvial	0.12.5	RSPM		
+ggforce	0.5.0	CRAN		
+ggforestplot	0.1.0	GitHub	NightingaleHealth/ggforestplot	547617e63fa481a5f28ffc56c07d46be4af688b2
+ggnetwork	0.5.13	RSPM		
+ggplot2	4.0.3	CRAN		
+ggplotify	0.1.2	RSPM		
+ggpubr	0.6.3	CRAN		
+ggraph	2.2.2	CRAN		
+ggrepel	0.9.6	CRAN		
+ggridges	0.5.7	CRAN		
+ggsci	5.0.0	CRAN		
+ggsignif	0.6.4	CRAN		
+ggstance	0.3.7	RSPM		
+gh	1.6.0	CRAN		
+gitcreds	0.1.2	CRAN		
+GlobalOptions	0.1.2	RSPM		
+globals	0.19.1	CRAN		
+glue	1.8.1	CRAN		
+goftest	1.2-3	CRAN		
+googledrive	2.1.1	RSPM		
+googlesheets4	1.1.1	RSPM		
+gplots	3.3.0	CRAN		
+graph	1.84.1	Bioc		
+graphlayouts	1.2.3	CRAN		
+gridBase	0.4-7	RSPM		
+gridExtra	2.3	CRAN		
+gridGraphics	0.5-1	RSPM		
+GSEABase	1.68.0	Bioc		
+GSVA	2.0.7	Bioc		
+gtable	0.3.6	CRAN		
+gtools	3.9.5	CRAN		
+harmony	1.2.3	RSPM		
+haven	2.5.4	RSPM		
+HDF5Array	1.34.0	Bioc		
+hdWGCNA	0.4.11	GitHub	smorabit/hdWGCNA	afa09abb890f5be087b63e510a7346e8e1952ecc
+here	1.0.2	CRAN		
+highr	0.12	CRAN		
+Hmisc	5.2-5	CRAN		
+hms	1.1.3	RSPM		
+htmlTable	2.5.0	CRAN		
+htmltools	0.5.9	CRAN		
+htmlwidgets	1.6.4	CRAN		
+httpuv	1.6.17	CRAN		
+httr	1.4.8	CRAN		
+httr2	1.2.2	CRAN		
+ica	1.0-3	CRAN		
+ids	1.0.1	RSPM		
+igraph	2.3.2	CRAN		
+impute	1.80.0	Bioc		
+ini	0.3.1	CRAN		
+IRanges	2.40.1	Bioc		
+irlba	2.3.7	CRAN		
+isoband	0.3.0	CRAN		
+iterators	1.0.14	CRAN		
+jquerylib	0.1.4	CRAN		
+jsonlite	2.0.0	CRAN		
+KEGGREST	1.46.0	Bioc		
+knitr	1.51	CRAN		
+labeling	0.4.3	CRAN		
+lambda.r	1.2.4	RSPM		
+later	1.4.8	CRAN		
+lazyeval	0.2.3	CRAN		
+leidenbase	0.1.35	RSPM		
+lifecycle	1.0.5	CRAN		
+limma	3.62.2	Bioc		
+listenv	0.10.1	CRAN		
+littler	0.3.21	RSPM		
+lme4	2.0-1	CRAN		
+lmtest	0.9-40	CRAN		
+locfit	1.5-9.12	RSPM		
+lubridate	1.9.4	RSPM		
+magick	2.9.1	CRAN		
+magrittr	2.0.5	CRAN		
+MAST	1.32.0	Bioc		
+MatrixGenerics	1.18.1	Bioc		
+MatrixModels	0.5-4	CRAN		
+matrixStats	1.5.0	CRAN		
+memoise	2.0.1	CRAN		
+microbenchmark	1.5.0	CRAN		
+mime	0.13	CRAN		
+miniUI	0.1.2	CRAN		
+minqa	1.2.8	CRAN		
+modelr	0.1.11	CRAN		
+munsell	0.5.1	RSPM		
+network	1.19.0	RSPM		
+nloptr	2.2.1	CRAN		
+NMF	0.28	RSPM		
+numDeriv	2016.8-1.1	CRAN		
+openssl	2.4.1	CRAN		
+optparse	1.8.2	CRAN		
+otel	0.2.0	CRAN		
+pak	0.9.5	CRAN		
+parallelly	1.47.0	CRAN		
+patchwork	1.3.2	CRAN		
+pbapply	1.7-4	CRAN		
+pbkrtest	0.5.5	CRAN		
+pheatmap	1.0.13	CRAN		
+pillar	1.11.1	CRAN		
+pkgbuild	1.4.8	CRAN		
+pkgconfig	2.0.3	CRAN		
+pkgdown	2.2.0	CRAN		
+pkgload	1.5.2	CRAN		
+plogr	0.2.0	RSPM		
+plotly	4.12.0	CRAN		
+plyr	1.8.9	CRAN		
+png	0.1-9	CRAN		
+polyclip	1.10-7	CRAN		
+polynom	1.4-1	CRAN		
+praise	1.0.0	CRAN		
+preprocessCore	1.68.0	Bioc		
+prettyunits	1.2.0	CRAN		
+processx	3.9.0	CRAN		
+profvis	0.4.0	CRAN		
+progress	1.2.3	RSPM		
+progressr	0.19.0	CRAN		
+promises	1.5.0	CRAN		
+proxy	0.4-27	RSPM		
+ps	1.9.3	CRAN		
+purrr	1.2.2	CRAN		
+quantreg	6.1	CRAN		
+R6	2.6.1	CRAN		
+ragg	1.5.2	CRAN		
+RANN	2.6.2	CRAN		
+rappdirs	0.3.4	CRAN		
+rbibutils	2.4.1	CRAN		
+rcmdcheck	1.4.0	CRAN		
+RColorBrewer	1.1-3	CRAN		
+Rcpp	1.1.1-1.1	CRAN		
+RcppAnnoy	0.0.23	CRAN		
+RcppArmadillo	15.2.7-1	CRAN		
+RcppEigen	0.3.4.0.2	CRAN		
+RcppHNSW	0.7.0	CRAN		
+RcppProgress	0.4.2	CRAN		
+RcppTOML	0.2.3	CRAN		
+RCurl	1.98-1.17	RSPM		
+Rdpack	2.6.6	CRAN		
+readr	2.1.5	RSPM		
+readxl	1.4.5	RSPM		
+reformulas	0.4.4	CRAN		
+registry	0.5-1	RSPM		
+rematch	2.0.0	RSPM		
+rematch2	2.1.2	RSPM		
+remotes	2.5.0	CRAN		
+reprex	2.1.1	RSPM		
+reshape2	1.4.5	CRAN		
+restfulr	0.0.15	RSPM		
+reticulate	1.46.0	CRAN		
+rhdf5	2.50.2	Bioc		
+rhdf5filters	1.18.1	Bioc		
+Rhdf5lib	1.28.0	Bioc		
+RhpcBLASctl	0.23-42	RSPM		
+Rhtslib	3.2.0	Bioc		
+rjson	0.2.23	CRAN		
+rlang	1.2.0	CRAN		
+rmarkdown	2.31	CRAN		
+rngtools	1.5.2	RSPM		
+ROCR	1.0-12	CRAN		
+roxygen2	8.0.0	CRAN		
+rprojroot	2.1.1	CRAN		
+Rsamtools	2.22.0	Bioc		
+RSpectra	0.16-2	CRAN		
+RSQLite	2.3.9	RSPM		
+rstatix	0.7.3	CRAN		
+rstudioapi	0.18.0	CRAN		
+rsvd	1.0.5	RSPM		
+rtracklayer	1.66.0	Bioc		
+Rtsne	0.17	CRAN		
+rversions	3.0.0	CRAN		
+rvest	1.0.4	RSPM		
+S4Arrays	1.6.0	Bioc		
+S4Vectors	0.44.0	Bioc		
+S7	0.2.2	CRAN		
+sass	0.4.10	CRAN		
+ScaledMatrix	1.14.0	Bioc		
+scales	1.4.0	CRAN		
+scattermore	1.2	CRAN		
+schard	1.0.0	GitHub	cellgeni/schard	4bd52b4ff01447fd48919f2b43ca6039d25e54c6
+sctransform	0.4.3	CRAN		
+selectr	0.4-2	RSPM		
+sessioninfo	1.2.3	CRAN		
+Seurat	5.5.0	CRAN		
+SeuratObject	5.4.0	CRAN		
+shape	1.4.6.1	RSPM		
+shiny	1.13.0	CRAN		
+SingleCellExperiment	1.28.1	Bioc		
+sitmo	2.0.2	CRAN		
+sna	2.8	RSPM		
+snow	0.4-4	RSPM		
+sourcetools	0.1.7-2	CRAN		
+sp	2.2-1	CRAN		
+spam	2.11-4	CRAN		
+SparseArray	1.6.2	Bioc		
+SparseM	1.84-2	CRAN		
+sparseMatrixStats	1.18.0	Bioc		
+SpatialExperiment	1.16.0	Bioc		
+spatstat.data	3.1-9	CRAN		
+spatstat.explore	3.8-1	CRAN		
+spatstat.geom	3.8-1	CRAN		
+spatstat.random	3.5-0	CRAN		
+spatstat.sparse	3.2-0	CRAN		
+spatstat.univar	3.2-0	CRAN		
+spatstat.utils	3.2-3	CRAN		
+statmod	1.5.0	RSPM		
+statnet.common	4.11.0	RSPM		
+stringi	1.8.7	CRAN		
+stringr	1.6.0	CRAN		
+SummarizedExperiment	1.36.0	Bioc		
+svglite	2.1.3	RSPM		
+sys	3.4.3	CRAN		
+systemfonts	1.3.2	CRAN		
+tensor	1.5.1	CRAN		
+tester	0.2.0	RSPM		
+testthat	3.3.2	CRAN		
+textshaping	1.0.5	CRAN		
+tibble	3.3.1	CRAN		
+tidygraph	1.3.1	CRAN		
+tidyr	1.3.2	CRAN		
+tidyselect	1.2.1	CRAN		
+tidyverse	2.0.0	RSPM		
+timechange	0.3.0	RSPM		
+timeDate	4052.112	CRAN		
+tinytex	0.59	CRAN		
+tweenr	2.0.3	CRAN		
+tzdb	0.5.0	RSPM		
+UCell	2.10.1	Bioc		
+UCSC.utils	1.2.0	Bioc		
+urca	1.3-4	CRAN		
+urlchecker	1.0.1	CRAN		
+usethis	3.2.1	CRAN		
+utf8	1.2.6	CRAN		
+uuid	1.2-1	RSPM		
+uwot	0.2.4	CRAN		
+vctrs	0.7.3	CRAN		
+vdiffr	1.0.8	RSPM		
+viridis	0.6.5	CRAN		
+viridisLite	0.4.3	CRAN		
+vroom	1.6.5	RSPM		
+waldo	0.6.2	CRAN		
+WGCNA	1.74	CRAN		
+whisker	0.4.1	CRAN		
+withr	3.0.2	CRAN		
+wordcloud	2.6	RSPM		
+WriteXLS	6.8.0	CRAN		
+xfun	0.57	CRAN		
+XML	3.99-0.18	RSPM		
+xml2	1.5.2	CRAN		
+xopen	1.0.1	CRAN		
+xtable	1.8-8	CRAN		
+XVector	0.46.0	Bioc		
+yaml	2.3.12	CRAN		
+yulab.utils	0.2.0	RSPM		
+zellkonverter	1.16.0	Bioc		
+zip	2.3.3	CRAN		
+zlibbioc	1.52.0	Bioc		
+zoo	1.8-15	CRAN		
+LOCKEOF
+    cat > /opt/forge/locks/seurat_extended.R.base-library.tsv <<'BASEEOF'
+Package	Version
+base	4.4.3
+boot	1.3-31
+class	7.3-23
+cluster	2.1.8
+codetools	0.2-20
+compiler	4.4.3
+datasets	4.4.3
+foreign	0.8-88
+graphics	4.4.3
+grDevices	4.4.3
+grid	4.4.3
+KernSmooth	2.23-26
+lattice	0.22-6
+MASS	7.3-64
+Matrix	1.7-2
+methods	4.4.3
+mgcv	1.9-1
+nlme	3.1-167
+nnet	7.3-20
+parallel	4.4.3
+rpart	4.1.24
+spatial	7.3-18
+splines	4.4.3
+stats	4.4.3
+stats4	4.4.3
+survival	3.8-3
+tcltk	4.4.3
+tools	4.4.3
+utils	4.4.3
+BASEEOF
+    cat > /opt/forge/build/install_from_lock.R <<'REOF'
+options(warn = 1, timeout = 1200)
+LOCK <- "/opt/forge/locks/seurat_extended.R.lock.tsv"
+SITE <- "/usr/local/lib/R/site-library"
+REPO <- "/opt/forge/build/repo"
+CRAN <- "https://cloud.r-project.org"
+P3M  <- "https://p3m.dev/cran/__linux__/noble/2025-04-10"   # rocker r-ver 4.4.3 default repo
+BIOC <- "https://bioconductor.org/packages/3.20"
+lock <- read.delim(LOCK, colClasses = "character", na.strings = character(0))
+inst <- function() {
+  ip <- installed.packages(lib.loc = c(SITE, .Library))
+  ip <- ip[!duplicated(ip[, "Package"]), , drop = FALSE]
+  setNames(ip[, "Version"], ip[, "Package"])
+}
+# base/recommended library must match v3.5 (it comes from the pinned base image)
+bl <- read.delim("/opt/forge/locks/seurat_extended.R.base-library.tsv", colClasses = "character")
+bv <- installed.packages(lib.loc = .Library)[, "Version"]
+bad <- bl$Package[is.na(bv[bl$Package]) | bv[bl$Package] != bl$Version]
+if (length(bad)) stop("FATAL: base image R library differs from v3.5: ", paste(bad, collapse = ", "))
+have <- inst()
+pre <- lock$Package %in% names(have) & have[lock$Package] == lock$Version
+pre[is.na(pre)] <- FALSE
+cat("Provided by base image at locked version:", paste(lock$Package[pre], collapse = ", "), "\n")
+todo <- lock[!pre & lock$Source != "GitHub", ]
+cdir <- file.path(REPO, "src", "contrib"); dir.create(cdir, recursive = TRUE, showWarnings = FALSE)
+cands <- function(p, v, s) {
+  f <- paste0(p, "_", v, ".tar.gz")
+  cran <- c(file.path(CRAN, "src/contrib", f), file.path(CRAN, "src/contrib/Archive", p, f))
+  switch(s,
+    CRAN = cran,
+    RSPM = c(file.path(P3M, "src/contrib", f), cran),
+    Bioc = as.vector(sapply(c("bioc", "data/annotation", "data/experiment"), function(r)
+             c(file.path(BIOC, r, "src/contrib", f), file.path(BIOC, r, "src/contrib/Archive", p, f)))),
+    stop("Unknown Source '", s, "' for ", p))
+}
+srcs <- vector("list", nrow(todo))
+for (i in seq_len(nrow(todo))) {
+  p <- todo$Package[i]; v <- todo$Version[i]; s <- todo$Source[i]
+  dest <- file.path(cdir, paste0(p, "_", v, ".tar.gz")); got <- NA_character_
+  for (u in cands(p, v, s)) {
+    ok <- tryCatch(suppressWarnings(download.file(u, dest, mode = "wb", quiet = TRUE)) == 0, error = function(e) FALSE)
+    if (isTRUE(ok) && file.exists(dest) && file.size(dest) > 0) { got <- u; break }
+    unlink(dest)
+  }
+  if (is.na(got)) stop("FATAL: no download source for ", p, " ", v, " (", s, ")")
+  sha <- sub(" .*", "", system2("sha256sum", shQuote(dest), stdout = TRUE))
+  if (s == "RSPM" && !startsWith(got, P3M)) cat("NOTE:", p, v, "not on the P3M snapshot; using CRAN source\n")
+  srcs[[i]] <- data.frame(Package = p, Version = v, Source = s, URL = got, sha256 = sha)
+}
+srcs <- do.call(rbind, srcs)
+write.table(srcs, "/opt/forge/locks/seurat_extended.R.sources.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
+tools::write_PACKAGES(cdir, type = "source")
+cat("Local repo holds", nrow(srcs), "exact-version tarballs\n")
+Sys.setenv(BASILISK_USE_SYSTEM_DIR = "1")
+install.packages(todo$Package, repos = paste0("file://", REPO), type = "source",
+                 lib = SITE, Ncpus = 4, dependencies = NA)
+gh <- lock[lock$Source == "GitHub", ]
+for (i in seq_len(nrow(gh))) {
+  remotes::install_github(gh$RemoteRepo[i], ref = gh$RemoteSha[i], lib = SITE,
+                          dependencies = FALSE, upgrade = "never", build_vignettes = FALSE)
+}
+# ---- verify: every locked package at its locked version, GitHub SHAs exact, nothing extra
+have <- inst()
+miss <- lock[is.na(have[lock$Package]) | have[lock$Package] != lock$Version, c("Package", "Version")]
+if (nrow(miss)) { miss$installed <- have[miss$Package]; print(miss, row.names = FALSE); stop("FATAL: ", nrow(miss), " packages not at locked version") }
+for (i in seq_len(nrow(gh))) {
+  sha <- packageDescription(gh$Package[i], lib.loc = SITE)$RemoteSha
+  if (!identical(sha, gh$RemoteSha[i])) stop("FATAL: ", gh$Package[i], " RemoteSha ", sha, " != ", gh$RemoteSha[i])
+}
+extra <- setdiff(rownames(installed.packages(lib.loc = SITE)), lock$Package)
+if (length(extra)) stop("FATAL: packages outside the lock were installed: ", paste(extra, collapse = ", "))
+cat("R lock verified:", nrow(lock), "site-library packages at exact versions;",
+    nrow(gh), "GitHub packages at exact SHAs\n")
+REOF
     export BASILISK_USE_SYSTEM_DIR=1
-    Rscript -e '
-    Sys.setenv(BASILISK_USE_SYSTEM_DIR = "1")
-    BiocManager::install(c(
-        "MAST", "SingleCellExperiment", "zellkonverter",
-        "Rhtslib", "Rsamtools", "GenomicAlignments",
-        "rtracklayer", "biomaRt", "EnhancedVolcano",
-        "rhdf5", "ComplexHeatmap", "NMF", "circlize",
-        "BiocNeighbors", "GSVA", "UCell", "GeneOverlap",
-        "edgeR"
-    ), ask = FALSE, update = FALSE, Ncpus = 4)
-    pkgs <- c("MAST","SingleCellExperiment","zellkonverter","Rhtslib","Rsamtools",
-              "GenomicAlignments","rtracklayer","biomaRt","EnhancedVolcano",
-              "rhdf5","ComplexHeatmap","NMF","circlize","BiocNeighbors",
-              "GSVA","UCell","GeneOverlap","edgeR")
-    fail <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
-    if (length(fail)) stop("FATAL: Bioc packages failed to install: ", paste(fail, collapse = ", "))
-    cat("Bioconductor install verified —", length(pkgs), "packages OK\n")
+    Rscript /opt/forge/build/install_from_lock.R
 
-    # Verify zellkonverter baked its basilisk env into the package dir
-    bk_dir <- file.path(find.package("zellkonverter"), "basilisk")
-    if (!dir.exists(bk_dir)) {
-        stop("FATAL: zellkonverter basilisk dir not found at ", bk_dir,
-             " — BASILISK_USE_SYSTEM_DIR=1 was not honoured during install. ",
-             "Check that the env var was set before BiocManager::install.")
-    }
-    pythons <- list.files(bk_dir, pattern = "^python$", recursive = TRUE, full.names = TRUE)
-    pythons <- pythons[grepl("/bin/python$", pythons)]
-    if (length(pythons) == 0) {
-        stop("FATAL: no bin/python under ", bk_dir,
-             " — basilisk env failed to materialize during install.")
-    }
-    cat("zellkonverter basilisk env baked at:", bk_dir, "\n")
-    cat("bin/python at:", pythons[1], "\n")
-    '
-
-    # ----------------------------------------------------------------------
-    # GitHub packages: hdWGCNA, CellChat, schard
-    # NOTE: hdWGCNA must use install_github, not install_local from a tarball.
-    # install_local silently exits 0 without registering the package, even
-    # though it appears to complete (this was the v3.0 -> v3.1 fix).
-    # ----------------------------------------------------------------------
-    Rscript -e '
-    # Sanity check before we use devtools — fail with a clearer message than
-    # "no package called devtools" if the CRAN install was somehow incomplete.
-    if (!requireNamespace("devtools", quietly = TRUE)) {
-        stop("FATAL: devtools missing at GitHub install step — CRAN install verification was bypassed?")
-    }
-    devtools::install_github("smorabit/hdWGCNA", upgrade = "never", dependencies = TRUE)
-    devtools::install_github("jinworks/CellChat", upgrade = "never", dependencies = TRUE)
-    devtools::install_github("cellgeni/schard", upgrade = "never", dependencies = TRUE)
-    # ggforestplot — required by hdWGCNA::PlotDMEsLollipop, GitHub-only.
-    # Without this, the lollipop plot triggers an autoinstall at runtime that
-    # fails on the read-only SIF filesystem.
-    devtools::install_github("NightingaleHealth/ggforestplot", upgrade = "never", dependencies = TRUE)
-    pkgs <- c("hdWGCNA", "CellChat", "schard", "ggforestplot")
-    fail <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
-    if (length(fail)) stop("FATAL: GitHub packages failed to install: ", paste(fail, collapse = ", "))
-    cat("GitHub install verified —", length(pkgs), "packages OK\n")
-    '
-
-    # ----------------------------------------------------------------------
-    # Final cross-check on the basilisk env in the package dir, with anndata
-    # version probe. Uses shQuote() to make sure ; / parens in the Python
-    # one-liner survive the /bin/sh layer that system2(stdout=TRUE) goes
-    # through.
-    # ----------------------------------------------------------------------
+    # ------------------------------------------------------------------
+    # 4. basilisk env baked into the zellkonverter package dir (v3.5 fix)
+    # ------------------------------------------------------------------
     Rscript -e '
     bk_dir <- file.path(find.package("zellkonverter"), "basilisk")
     pythons <- list.files(bk_dir, pattern = "^python$", recursive = TRUE, full.names = TRUE)
     pythons <- pythons[grepl("/bin/python$", pythons)]
-    py <- pythons[1]
-    code <- shQuote("import anndata\nprint(anndata.__version__)")
-    res <- system2(py, c("-c", code), stdout = TRUE, stderr = TRUE)
-    cat("anndata version in basilisk env:", paste(res, collapse = " "), "\n")
+    if (!length(pythons)) stop("FATAL: no bin/python under ", bk_dir)
+    res <- system2(pythons[1], c("-c", shQuote("import anndata\nprint(anndata.__version__)")), stdout = TRUE, stderr = TRUE)
+    cat("basilisk env:", pythons[1], "| anndata", paste(res, collapse = " "), "\n")
     '
+
+    # ------------------------------------------------------------------
+    # 5. Manifest + cleanup
+    # ------------------------------------------------------------------
+    {
+      echo "seurat_extended v3.7  built $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      echo "Base: rocker/r-ver@sha256:aa952afb35853aaf5c67bd224aa969caf6ad49395d69cf19a586f1554ed3bd05 (rocker/r-ver:4.4.3, revision c0ab9c6258faba7cc82259848149b83586104c67)"
+      echo "apt: http://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/"
+      echo "R: exact-version lock /opt/forge/locks/seurat_extended.R.lock.tsv (production v3.5 + additions);"
+      echo "   download URL + sha256 of every tarball in /opt/forge/locks/seurat_extended.R.sources.tsv"
+      echo "Added relative to production v3.5:"
+      echo "  ggforestplot 0.1.0  github NightingaleHealth/ggforestplot @ 547617e63fa481a5f28ffc56c07d46be4af688b2"
+      echo "  edgeR 4.4.2, limma 3.62.2 (Bioconductor 3.20); locfit 1.5-9.12, statmod 1.5.0, ggstance 0.3.7,"
+      echo "  vdiffr 1.0.8, yulab.utils 0.2.0, ggplotify 0.1.2, gridGraphics 0.5-1 (P3M 2025-04-10 snapshot)"
+      echo "  /opt/forge/genesets/  (see MANIFEST.tsv for source URLs, download times, sha256, counts)"
+    } > /opt/forge/CONTAINER_MANIFEST.txt
+    cp /opt/forge/build/genesets.sha256 /opt/forge/genesets/SHA256SUMS
+    rm -rf /opt/forge/build/repo
+    cat /opt/forge/CONTAINER_MANIFEST.txt
 
 %environment
-    # Belt-and-suspenders: tell basilisk at runtime that envs are system-managed
-    # (matches what was set during install). basilisk reads this var when
-    # resolving env paths and skips the lock-acquisition + install-conda flow
-    # that would otherwise fail on the read-only SIF filesystem.
     export BASILISK_USE_SYSTEM_DIR=1
 
 %test
+    set -e
+    ( cd /opt/forge/genesets && sha256sum -c --quiet SHA256SUMS )
     Rscript -e '
-    pkgs <- c("Seurat","SeuratObject","optparse","enrichR","cowplot","patchwork",
-              "ggrepel","ggpubr","pheatmap","tidygraph","ggraph","gtools",
-              "WGCNA","devtools","reticulate","magick","basilisk",
-              "MAST","SingleCellExperiment","zellkonverter","Rhtslib","Rsamtools",
-              "GenomicAlignments","rtracklayer","biomaRt","EnhancedVolcano",
-              "rhdf5","ComplexHeatmap","GSVA","UCell","GeneOverlap","edgeR",
-              "hdWGCNA","CellChat","schard","ggforestplot")
-    fail <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
-    if (length(fail)) stop("MISSING: ", paste(fail, collapse = ", "))
-    cat("All", length(pkgs), "packages OK\n")
-    # Spot-check pinned versions
-    if (as.character(packageVersion("ggrepel")) != "0.9.6") {
-        stop("ggrepel is not pinned at 0.9.6: ", packageVersion("ggrepel"))
-    }
-    cat("ggrepel pin 0.9.6 OK\n")
-    cat("Seurat", as.character(packageVersion("Seurat")), "\n")
-
-    # Verify the SYSTEM_DIR basilisk bake survived into the package install dir.
-    # DO NOT call basilisk::obtainEnvironmentPath() here — that function tries
-    # to acquire a writable lock at the env root, which fails on the read-only
-    # SIF filesystem ("Cannot open lock file: Read-only file system"). The
-    # static check below is what the runtime CellChat code path actually needs
-    # to succeed; the runtime obtainEnvironmentPath() resolves via the system
-    # path and skips locking when BASILISK_USE_SYSTEM_DIR=1 is set (which our
-    # %environment block does).
-    Sys.setenv(BASILISK_USE_SYSTEM_DIR = "1")
-    library(zellkonverter)
-    bk_dir <- file.path(find.package("zellkonverter"), "basilisk")
-    if (!dir.exists(bk_dir)) {
-        stop("FATAL: zellkonverter basilisk dir missing at ", bk_dir,
-             " — BASILISK_USE_SYSTEM_DIR=1 was not honoured at install time")
-    }
-    pythons <- list.files(bk_dir, pattern = "^python$", recursive = TRUE, full.names = TRUE)
-    pythons <- pythons[grepl("/bin/python$", pythons)]
-    if (length(pythons) == 0) {
-        stop("FATAL: no bin/python under ", bk_dir,
-             " — basilisk env in package dir is incomplete")
-    }
-    if (!grepl("^/usr/local/lib/R/site-library/zellkonverter/basilisk", pythons[1])) {
-        stop("FAIL: basilisk env at ", pythons[1],
-             " is not under the system R library — SYSTEM_DIR mode did not bake to the right place")
-    }
-    cat("basilisk env (system mode) at", pythons[1], "OK (v3.5 bake)\n")
-    '
+    lock <- read.delim("/opt/forge/locks/seurat_extended.R.lock.tsv", colClasses = "character")
+    for (p in c("hdWGCNA","ggforestplot","CellChat","schard","Seurat","enrichR","WGCNA","MAST","edgeR","zellkonverter")) {
+      v <- as.character(packageVersion(p)); want <- lock$Version[lock$Package == p]
+      if (!identical(v, want)) stop(p, " ", v, " != locked ", want)
+      suppressPackageStartupMessages(library(p, character.only = TRUE)); cat(p, v, "OK\n")
+    }'

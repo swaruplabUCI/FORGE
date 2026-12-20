@@ -27,22 +27,45 @@ cd FORGE
 
 ## 2. Obtain Singularity containers
 
-FORGE uses five containers ranging from 1.1 GB to 4.7 GB each (~13 GB total). GitHub's file size limit makes hosting them in the repository impractical. Two options are available:
+FORGE uses five containers ranging from 1.8 GB to 4.8 GB each (~14.5 GB total). GitHub's file size limit makes hosting them in the repository impractical. Two options are available:
 
 ### Option A: Download pre-built containers (recommended)
 
-Pre-built `.sif` files are available at: **[download link — to be provided]**
+Pre-built `.sif` files are published as release **v1.0_2026-12** (no sign-in needed):
+[release folder](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AGKo5XffM4bhBhfw8whj90E/v1.0_2026-12?rlkey=ab90n1bu7v84ea53acoreug2q&dl=0).
+The folder holds `README.txt`, `SHA256SUMS`, `containers/` (the five images), `defs/` (the pinned recipes, also in
+this repository under `docs/defs/`) and `locks/` (full lock files: pip freeze, R packages, conda list, dpkg; also under
+`docs/defs/locks/`).
+
+| file (direct download) | size | sha256 |
+|---|---|---|
+| [`scgpu_extended_v3.5.sif`](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AKk1sA56gX7YyKPAdRiR4cw/v1.0_2026-12/containers/scgpu_extended_v3.5.sif?rlkey=ab90n1bu7v84ea53acoreug2q&dl=1) | 3.71 GB | `534cc3c70230d473bca99e3b702c5ef8d07483c3caa12f834d93581babb3a576` |
+| [`snapatac_extended.sif`](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AGnsKu8MtUfBWrWnXi0j0BI/v1.0_2026-12/containers/snapatac_extended.sif?rlkey=ab90n1bu7v84ea53acoreug2q&dl=1) | 4.75 GB | `2679b4cfc2843d253a34cd6d1822fb612d40588001f03b5efb476f7016bb3e13` |
+| [`scenicplus.sif`](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/APyCP6IbHVPtQ-MBGauxPkw/v1.0_2026-12/containers/scenicplus.sif?rlkey=ab90n1bu7v84ea53acoreug2q&dl=1) | 1.82 GB | `392e8c77766652a6995741224849053ddf5924aeb2d4c481785399f094991bb7` |
+| [`cicero.sif`](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AKkj22ZGgHfJt2Br5JFddcg/v1.0_2026-12/containers/cicero.sif?rlkey=ab90n1bu7v84ea53acoreug2q&dl=1) | 1.90 GB | `dc11280027ce23d2fe696cb23e05736330938b0cf79a3618ecaa638fc567f165` |
+| [`seurat_extended_v3.7.sif`](https://www.dropbox.com/scl/fo/0i7eu5biu9ymcmzu9x69c/AO0r7iuOI2gg8e4FpiFj9FA/v1.0_2026-12/containers/seurat_extended_v3.7.sif?rlkey=ab90n1bu7v84ea53acoreug2q&dl=1) | 2.32 GB | `2ff0e07a39a079fe28f79d8eb1d3226236d41129c770e2c3d10d263660ad90b5` |
+
+Download all five files and `SHA256SUMS` into one folder and verify them before use:
+
+```bash
+mkdir -p singularity_cache && cd singularity_cache
+# download the five .sif files and SHA256SUMS here (links above / release folder), then:
+sha256sum -c SHA256SUMS --ignore-missing      # macOS: shasum -a 256 -c SHA256SUMS
+```
+
+`SHA256SUMS` lists paths as `containers/<file>`; either keep that sub-folder while checking, or check each file
+against the table above. Every line must report `OK`.
 
 Place all five files in `singularity_cache/` inside the cloned repository:
 
 ```
 FORGE/
 └── singularity_cache/
-    ├── scgpu_extended.sif      (~3.6 GB)
-    ├── snapatac_extended.sif   (~4.7 GB)
-    ├── scenicplus.sif          (~1.8 GB)
-    ├── cicero.sif              (~1.9 GB)
-    └── seurat_extended.sif     (~1.1 GB)
+    ├── scgpu_extended_v3.5.sif     (~3.7 GB)
+    ├── snapatac_extended.sif       (~4.8 GB)
+    ├── scenicplus.sif              (~1.8 GB)
+    ├── cicero.sif                  (~1.9 GB)
+    └── seurat_extended_v3.7.sif    (~2.3 GB)
 ```
 
 ```bash

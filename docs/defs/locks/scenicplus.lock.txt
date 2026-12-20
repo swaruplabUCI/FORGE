@@ -1,0 +1,867 @@
+# FORGE container lock file: scenicplus
+# SIF: scenicplus.sif
+# SIF sha256: 392e8c77766652a6995741224849053ddf5924aeb2d4c481785399f094991bb7
+# exported: 2026-12-19T08:30:27Z with apptainer version 1.5.3, apptainer exec --contain (as FORGE runs it)
+# image built from (deffile 'From:'): /tmp/container_builds/scenicplus_sandbox
+# base image digest: not recorded in the SIF
+#
+# Pins that cannot be expressed in the recipe / caveats:
+#   apt packages (incl. default-jre-headless, bedtools) are not pinned in the recipe (dpkg list below).
+#   Transitive conda packages of the graph-tool env are not pinned in the recipe; the explicit list below
+#     can recreate it exactly (conda create -n gt --file <list>).
+#   The recipe has not been rebuilt since pinning.
+#
+# VERIFIED DIFFERENCES between the recipe and this production SIF (static inspection, 2026-12-19):
+#   - %environment variables GT_PY and MALLET_HOME are absent (sandbox build). Mallet itself is present
+#     at /opt/Mallet-202108 with /usr/local/bin/mallet; graph-tool env at /opt/miniforge3/envs/gt.
+#   - Both source patches (pycisTopic BioMart .astype, gensim numpy.triu) are present and verified.
+#
+# ---- apptainer inspect (labels)
+#   org.label-schema.build-arch: arm64
+#   org.label-schema.build-date: Sunday_29_March_2026_17:23:56_PDT
+#   org.label-schema.schema-version: 1.0
+#   org.label-schema.usage.apptainer.version: 1.4.5
+#   org.label-schema.usage.singularity.deffile.bootstrap: localimage
+#   org.label-schema.usage.singularity.deffile.from: /tmp/container_builds/scenicplus_sandbox
+
+## ---- Python environment: system python (scenicplus) (/usr/local/bin/python)
+## python --version: Python 3.11.8
+## pip freeze --all
+adjustText==1.0.4
+aiohttp==3.9.3
+aiosignal==1.3.1
+anndata==0.10.5.post1
+annoy==1.17.3
+appdirs==1.4.4
+arboreto==0.1.6
+argparse-dataclass==2.0.0
+array_api_compat==1.5.1
+asttokens==2.4.1
+attr==0.3.2
+attrs==23.2.0
+bbknn==1.6.0
+beautifulsoup4==4.12.3
+bidict==0.23.1
+bioservices==1.11.2
+blosc2==2.5.1
+bokeh==3.4.0
+boltons==23.1.1
+bs4==0.0.2
+cattrs==23.2.3
+certifi==2024.2.2
+charset-normalizer==3.3.2
+click==8.1.7
+cloudpickle==3.0.0
+colorama==0.4.6
+colorlog==6.8.2
+conda-inject==1.3.1
+ConfigArgParse==1.7
+connection-pool==0.0.3
+contourpy==1.2.0
+ctxcore==0.2.0
+cycler==0.12.1
+Cython==0.29.37
+cytoolz==0.12.3
+dask==2024.2.1
+dataclasses-json==0.6.4
+datrie==0.8.2
+decorator==5.1.1
+dill==0.3.8
+diptest==0.10.0
+distributed==2024.2.1
+docutils==0.20.1
+dpath==2.1.6
+easydev==0.13.1
+et-xmlfile==1.1.0
+executing==2.0.1
+fastjsonschema==2.19.1
+fbpca==1.0
+filelock==3.13.1
+fonttools==4.50.0
+frozendict==2.4.0
+frozenlist==1.4.1
+fsspec==2024.3.1
+future==1.0.0
+gensim==4.3.2
+geosketch==1.2
+gevent==24.2.1
+gitdb==4.0.11
+GitPython==3.1.42
+globre==0.1.5
+greenlet==3.0.3
+grequests==0.7.0
+gseapy==0.10.8
+h5py==3.10.0
+harmonypy==0.0.9
+humanfriendly==10.0
+idna==3.6
+igraph==0.11.4
+imageio==2.34.0
+immutables==0.20
+importlib-metadata==7.0.1
+importlib_resources==6.1.2
+interlap==0.2.7
+intervaltree==3.1.0
+ipython==8.22.2
+jedi==0.19.1
+Jinja2==3.1.3
+joblib==1.3.2
+jsonpickle==3.0.3
+jsonschema==4.21.1
+jsonschema-specifications==2023.12.1
+jupyter_core==5.7.2
+kaleido==0.2.1
+kiwisolver==1.4.5
+lazy_loader==0.3
+lda==3.0.0
+leidenalg==0.10.2
+line-profiler==4.1.2
+llvmlite==0.42.0
+locket==1.0.0
+loompy==3.0.7
+loomxpy @ git+https://github.com/aertslab/LoomXpy@61995ff10940968eac2cee8fe48300ab477a15d0
+lxml==5.1.0
+lz4==4.3.3
+MACS2==2.2.9.1
+markdown-it-py==3.0.0
+MarkupSafe==2.1.5
+marshmallow==3.21.1
+matplotlib==3.6.3
+matplotlib-inline==0.1.6
+mdurl==0.1.2
+mizani==0.9.3
+msgpack==1.0.8
+mudata==0.2.3
+multidict==6.0.5
+multiprocessing-on-dill==3.5.0a4
+mypy-extensions==1.0.0
+natsort==8.4.0
+nbformat==5.10.3
+ncls==0.0.68
+ndindex==1.8
+networkx==3.2.1
+numba==0.59.0
+numexpr==2.9.0
+numpy==1.26.4
+numpy-groupies==0.10.2
+openpyxl==3.1.2
+packaging==24.0
+pandas==1.5.0
+parso==0.8.3
+partd==1.4.1
+patsy==0.5.6
+pexpect==4.9.0
+pillow==10.2.0
+pip==24.0
+plac==1.4.3
+platformdirs==4.2.0
+plotly==5.19.0
+plotnine==0.12.4
+polars==0.20.13
+progressbar2==4.4.2
+prompt-toolkit==3.0.43
+protobuf==5.26.0
+psutil==5.9.8
+ptyprocess==0.7.0
+PuLP==2.8.0
+pure-eval==0.2.2
+py-cpuinfo==9.0.0
+pyarrow==15.0.0
+pyarrow-hotfix==0.6
+pybedtools==0.9.1
+pybigtools==0.1.2
+pyBigWig==0.3.22
+pybiomart==0.2.0
+pycistarget @ git+https://github.com/aertslab/pycistarget@03e886e9c94bac6a8fd56dde5588ad9824ad4611
+pycisTopic @ git+https://github.com/aertslab/pycisTopic@787ce422a37f5975b0ebb9e7b19eeaed44847501
+pyfasta==0.5.2
+pygam==0.9.0
+Pygments==2.17.2
+pynndescent==0.5.11
+pyparsing==3.1.2
+pyranges==0.0.111
+pyrle==0.0.39
+pysam==0.22.0
+pyscenic @ git+https://github.com/aertslab/pySCENIC@06bafba412792f6efa5a552a23bb221cc3bdea1b
+python-dateutil==2.9.0.post0
+python-utils==3.8.2
+pytz==2024.1
+pyvis==0.3.2
+PyYAML==6.0.1
+ray==2.9.3
+referencing==0.34.0
+requests==2.31.0
+requests-cache==1.2.0
+reretry==0.11.8
+rich==13.7.1
+rich-argparse==1.4.0
+rpds-py==0.18.0
+scanorama==1.7.4
+scanpy==1.8.2
+scatac_fragment_tools==0.1.0
+scenicplus @ git+https://github.com/aertslab/scenicplus.git@840dab85de3044846234c157e327b6ea0290abfb
+scikit-image==0.22.0
+scikit-learn==1.3.2
+scipy==1.12.0
+scrublet==0.2.3
+seaborn==0.13.2
+setuptools==65.5.1
+sinfo==0.3.4
+six==1.16.0
+smart-open==6.4.0
+smmap==5.0.1
+snakemake==8.5.5
+snakemake-interface-common==1.17.1
+snakemake-interface-executor-plugins==8.2.0
+snakemake-interface-report-plugins==1.0.0
+snakemake-interface-storage-plugins==3.1.1
+sorted-nearest==0.0.39
+sortedcontainers==2.4.0
+soupsieve==2.5
+stack-data==0.6.3
+statistics==1.0.3.5
+statsmodels==0.14.1
+stdlib-list==0.10.0
+stopit==1.1.2
+suds-community==1.1.2
+tables==3.9.2
+tabulate==0.9.0
+tblib==3.0.0
+tenacity==8.2.3
+texttable==1.7.0
+threadpoolctl==3.4.0
+throttler==1.2.2
+tifffile==2024.2.12
+tmtoolkit==0.12.0
+toolz==0.12.1
+toposort==1.10
+tornado==6.4
+tqdm==4.66.2
+traitlets==5.14.2
+tspex==0.6.3
+typing==3.7.4.3
+typing-inspect==0.9.0
+typing_extensions==4.10.0
+umap-learn==0.5.5
+url-normalize==1.4.3
+urllib3==2.2.1
+wcwidth==0.2.13
+wheel==0.43.0
+wrapt==1.16.0
+xlrd==2.0.1
+xmltodict==0.13.0
+xyzservices==2023.10.1
+yarl==1.9.4
+yte==1.5.4
+zict==3.0.0
+zipp==3.18.1
+zope.event==5.0
+zope.interface==6.2
+
+## ---- Python environment: graph-tool env (/opt/miniforge3/envs/gt/bin/python)
+## python --version: Python 3.11.15
+## pip freeze --all
+anndata @ file:///home/conda/feedstock_root/build_artifacts/anndata_1770397627255/work
+array-api-compat @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_array-api-compat_1772121558/work
+cached-property @ file:///home/conda/feedstock_root/build_artifacts/cached_property_1615209429212/work
+cffi @ file:///home/conda/feedstock_root/build_artifacts/cffi_1761202849623/work
+contourpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_contourpy_1769155975/work
+cycler @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_cycler_1764466758/work
+Deprecated @ file:///home/conda/feedstock_root/build_artifacts/deprecated_1768934076236/work
+donfig @ file:///home/conda/feedstock_root/build_artifacts/donfig_1734368700593/work
+fonttools @ file:///home/conda/feedstock_root/build_artifacts/fonttools_1773137064424/work
+google-crc32c @ file:///home/conda/feedstock_root/build_artifacts/google-crc32c_1768549059530/work
+h5py @ file:///home/conda/feedstock_root/build_artifacts/h5py_1774712050566/work
+kiwisolver @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_kiwisolver_1773067041/work
+legacy-api-wrap @ file:///home/conda/feedstock_root/build_artifacts/legacy-api-wrap_1762187530570/work
+matplotlib==3.10.8
+msgpack @ file:///home/conda/feedstock_root/build_artifacts/msgpack-python_1762504001028/work
+mudata @ file:///home/conda/feedstock_root/build_artifacts/mudata_1770221059591/work
+munkres==1.1.4
+natsort @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_natsort_1770905275/work
+numcodecs @ file:///home/conda/feedstock_root/build_artifacts/numcodecs_1764782165587/work
+numpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_numpy_1773839224/work/dist/numpy-2.4.3-cp311-cp311-linux_x86_64.whl#sha256=07ce628021dfd427015f36c6497941b9d6af20263c7e5caa4d6afa89b83686a6
+packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1769093650/work
+pandas @ file:///home/conda/feedstock_root/build_artifacts/pandas_1764614468005/work
+pillow @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pillow_1770794002/work
+pip @ file:///home/conda/feedstock_root/build_artifacts/pip_1770270195740/work
+pycairo==1.29.0
+pycparser @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pycparser_1733195786/work
+PyGObject==3.54.5
+pyparsing @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pyparsing_1769003998/work
+python-dateutil @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_python-dateutil_1751104122/work
+pytz @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pytz_1773679724/work
+PyYAML @ file:///home/conda/feedstock_root/build_artifacts/pyyaml_1770223234623/work
+scipy @ file:///home/conda/feedstock_root/build_artifacts/scipy-split_1771879143720/work/dist/scipy-1.17.1-cp311-cp311-linux_x86_64.whl#sha256=f015f9f22d3862e43fde9957ff53c8c012eaed642484f10b48295cd9d85ab732
+session-info2 @ file:///home/conda/feedstock_root/build_artifacts/session-info2_1770485690230/work
+setuptools==82.0.1
+six @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_six_1753199211/work
+typing_extensions @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_typing_extensions_1756220668/work
+tzdata @ file:///home/conda/feedstock_root/build_artifacts/python-tzdata_1765719872007/work
+unicodedata2 @ file:///home/conda/feedstock_root/build_artifacts/unicodedata2_1770908962415/work
+wheel==0.46.3
+wrapt @ file:///home/conda/feedstock_root/build_artifacts/wrapt_1772794659228/work
+zarr @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_zarr_1763742695/work
+zstandard==0.25.0
+
+## ---- conda list --explicit  (prefix /opt/miniforge3/envs/gt)
+# This file may be used to create an environment using:
+# $ conda create --name <env> --file <this file>
+# platform: linux-64
+# created-by: conda 26.1.1
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/noarch/_x86_64-microarch-level-2-3_x86_64_v2.conda
+https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.2.25-hbd8a1cb_0.conda
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-dejavu-sans-mono-2.37-hab24e00_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-inconsolata-3.000-h77eed37_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-source-code-pro-2.038-h77eed37_0.tar.bz2
+https://conda.anaconda.org/conda-forge/noarch/font-ttf-ubuntu-0.83-h77eed37_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/hicolor-icon-theme-0.17-ha770c72_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/libglvnd-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgomp-15.2.0-he0feb66_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.2-h25fd6f3_2.conda
+https://conda.anaconda.org/conda-forge/noarch/python_abi-3.11-8_cp311.conda
+https://conda.anaconda.org/conda-forge/noarch/tzdata-2025c-hc9c84f9_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
+https://conda.anaconda.org/conda-forge/noarch/fonts-conda-forge-1-hc364b38_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libegl-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/zstd-1.5.7-hb78ec9c_6.conda
+https://conda.anaconda.org/conda-forge/noarch/fonts-conda-ecosystem-1-0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-64-2.45.1-default_hbd61a6d_102.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-15.2.0-he0feb66_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-common-0.12.6-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/bzip2-1.0.8-hda65f42_9.conda
+https://conda.anaconda.org/conda-forge/linux-64/c-ares-1.34.6-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/fribidi-1.0.16-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/keyutils-1.6.3-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libbrotlicommon-1.2.0-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libdeflate-1.25-h17f619e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libexpat-2.7.5-hecca717_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libffi-3.5.2-h3435931_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-ng-15.2.0-h69a702a_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgfortran5-15.2.0-h68bc16d_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libiconv-1.18-h3b78370_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libjpeg-turbo-3.1.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/liblzma-5.8.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libnsl-2.0.1-hb9d3cd8_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libpciaccess-0.18-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libpng-1.6.56-h421ea60_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-15.2.0-h934c35e_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libuuid-2.41.3-h5347b49_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libwebp-base-1.6.0-hd42ef1d_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.5-h2d0b736_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/openssl-3.6.1-h35e630c_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/pthread-stubs-0.4-hb9d3cd8_1002.conda
+https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h366c992_103.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libice-1.1.2-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxau-1.0.12-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxdmcp-1.1.5-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-xextproto-7.3.0-hb9d3cd8_1004.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-xorgproto-2025.1-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/yaml-0.2.5-h280c20c_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-cal-0.9.13-h2c9d079_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-compression-0.3.2-h8b1a151_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-sdkutils-0.2.4-h8b1a151_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-checksums-0.2.10-h8b1a151_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/expat-2.7.5-hecca717_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/graphite2-1.3.14-hecca717_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/icu-78.3-h33c6efd_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/lerc-4.1.0-hdb68285_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libaec-1.1.5-h088129d_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libbrotlidec-1.2.0-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libbrotlienc-1.2.0-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libdrm-2.4.125-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libedit-3.1.20250104-pl5321h7949ede_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libev-4.33-hd590300_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libfreetype6-2.14.3-h73754d4_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgfortran-15.2.0-h69a702a_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libssh2-1.11.1-hcf80075_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-ng-15.2.0-hdf11a46_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxcb-1.17.0-h8a09558_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxcrypt-4.4.36-hd590300_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/pcre2-10.47-haa7fec5_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pixman-0.46.4-h54a6638_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h853b02a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/s2n-1.7.1-h1cbb8d7_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/wayland-1.25.0-hd6090a7_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libsm-1.2.6-he73a12e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/zlib-ng-2.3.3-hceb46e0_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-io-0.26.3-hc87160b_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/brotli-bin-1.2.0-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/gmp-6.3.0-hac33072_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/krb5-1.22.2-ha1258a1_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libboost-1.86.0-hd24cca6_5.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcrc32c-1.1.2-h9c3ff4c_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/libfreetype-2.14.3-ha770c72_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libglib-2.86.4-h6548e54_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libnghttp2-1.68.1-h877daf1_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libopenblas-0.3.32-pthreads_h94d23a6_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libsqlite-3.52.0-hf4e2dac_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libtiff-4.7.1-h9d88235_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-16-2.15.2-hca6bf5a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/qhull-2020.2-h434a139_5.conda
+https://conda.anaconda.org/conda-forge/linux-64/sigcpp-3.0-3.6.0-h59595ed_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/sparsehash-2.0.4-hcb278e6_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libx11-1.8.13-he1eb515_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/atk-1.0-2.38.0-h04ea711_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-http-0.10.12-h4bacb7b_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/brotli-1.2.0-hed03a55_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/dbus-1.16.2-h24cb091_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.17.1-h27c8c51_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/freetype-2.14.3-ha770c72_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/gdk-pixbuf-2.44.5-h2b0a6b4_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/glib-tools-2.86.4-hf516916_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/lcms2-2.18-h0c24ade_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libblas-3.11.0-6_h4a7cf45_openblas.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcups-2.3.3-h7a8fb5f_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcurl-8.19.0-hcf29cc6_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libglx-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-2.15.2-he237659_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/openjpeg-2.5.4-h55fea9a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/python-3.11.15-hd63d673_0_cpython.conda
+https://conda.anaconda.org/conda-forge/linux-64/xkeyboard-config-2.47-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxext-1.3.7-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxfixes-6.0.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxrender-0.9.12-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/noarch/array-api-compat-1.14.0-pyhc364b38_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-auth-0.10.1-h2d2dd48_2.conda
+https://conda.anaconda.org/conda-forge/noarch/cached_property-1.5.2-pyha770c72_1.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/cairo-1.18.4-he90730b_1.conda
+https://conda.anaconda.org/conda-forge/noarch/cycler-0.12.1-pyhcf101f3_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/google-crc32c-1.8.0-py311h2702b87_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/kiwisolver-1.5.0-py311h724c32c_0.conda
+https://conda.anaconda.org/conda-forge/noarch/legacy-api-wrap-1.5-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcblas-3.11.0-6_h0358290_openblas.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgl-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libglx-devel-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/liblapack-3.11.0-6_h47877c9_openblas.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxkbcommon-1.13.1-hca5e8e5_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/msgpack-python-1.1.2-py311hdf67eae_1.conda
+https://conda.anaconda.org/conda-forge/noarch/munkres-1.1.4-pyhd8ed1ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/natsort-8.4.0-pyhcf101f3_2.conda
+https://conda.anaconda.org/conda-forge/noarch/packaging-26.0-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pillow-12.1.1-py311hf88fc01_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pycparser-2.22-pyh29332c3_1.conda
+https://conda.anaconda.org/conda-forge/noarch/pyparsing-3.3.2-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/python-tzdata-2025.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pytz-2026.1.post1-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pyyaml-6.0.3-py311h3778330_1.conda
+https://conda.anaconda.org/conda-forge/noarch/session-info2-0.4-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/setuptools-82.0.1-pyh332efcf_0.conda
+https://conda.anaconda.org/conda-forge/noarch/six-1.17.0-pyhe01879c_1.conda
+https://conda.anaconda.org/conda-forge/noarch/typing_extensions-4.15.0-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/unicodedata2-17.0.1-py311h49ec1c0_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/wrapt-2.1.2-py311h49ec1c0_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxcomposite-0.4.7-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxcursor-1.2.3-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxdamage-1.1.6-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxi-1.8.2-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxinerama-1.1.6-hecca717_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxrandr-1.5.5-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxxf86vm-1.1.7-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/aws-c-s3-0.11.5-h6d69fc9_5.conda
+https://conda.anaconda.org/conda-forge/noarch/cached-property-1.5.2-hd8ed1ab_1.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/cairomm-1.16-1.16.2-h7e731d7_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/cffi-2.0.0-py311h03d9500_1.conda
+https://conda.anaconda.org/conda-forge/noarch/deprecated-1.3.1-pyhd8ed1ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/donfig-0.8.1.post1-pyhd8ed1ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/fonttools-4.62.0-py311h3778330_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/harfbuzz-13.2.1-h6083320_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgirepository-1.86.0-hac26d07_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgl-devel-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/numpy-2.4.3-py311h2e04523_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pycairo-1.29.0-py311hc1a9592_1.conda
+https://conda.anaconda.org/conda-forge/noarch/python-dateutil-2.9.0.post0-pyhe01879c_2.conda
+https://conda.anaconda.org/conda-forge/noarch/wheel-0.46.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/xorg-libxtst-1.2.5-hb9d3cd8_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/at-spi2-core-2.40.3-h0630a04_0.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/cairomm-1.16.2-ha770c72_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/contourpy-1.3.3-py311h724c32c_4.conda
+https://conda.anaconda.org/conda-forge/linux-64/hdf5-2.1.0-nompi_hd4fcb43_103.conda
+https://conda.anaconda.org/conda-forge/linux-64/libboost-python-1.86.0-py311h1d5f577_5.conda
+https://conda.anaconda.org/conda-forge/linux-64/libegl-devel-1.7.0-ha4b6fd6_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/numcodecs-0.16.5-py311hed34c8f_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pandas-2.3.3-py311hed34c8f_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/pango-1.56.4-hda50119_1.conda
+https://conda.anaconda.org/conda-forge/noarch/pip-26.0.1-pyh8b19718_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/pygobject-3.54.5-py311he67deaa_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/scipy-1.17.1-py311hbe70eeb_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/zstandard-0.25.0-py311haee01d2_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/at-spi2-atk-2.38.0-h0630a04_3.tar.bz2
+https://conda.anaconda.org/conda-forge/linux-64/epoxy-1.5.10-hb03c661_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/graph-tool-base-2.98-py311h7e7e4be_101.conda
+https://conda.anaconda.org/conda-forge/linux-64/h5py-3.16.0-nompi_py311hfef529e_101.conda
+https://conda.anaconda.org/conda-forge/linux-64/librsvg-2.62.1-h4c96295_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/matplotlib-base-3.10.8-py311h0f3be63_0.conda
+https://conda.anaconda.org/conda-forge/noarch/zarr-3.1.5-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/anndata-0.12.10-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/gtk3-3.24.52-ha5ea40c_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/graph-tool-2.98-py311hcde7212_101.conda
+https://conda.anaconda.org/conda-forge/noarch/mudata-0.3.3-pyhd8ed1ab_0.conda
+
+## ---- conda list --explicit  (prefix /opt/miniforge3)
+# This file may be used to create an environment using:
+# $ conda create --name <env> --file <this file>
+# platform: linux-64
+# created-by: conda 26.1.1
+@EXPLICIT
+https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.2.25-hbd8a1cb_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgomp-15.2.0-he0feb66_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libzlib-1.3.2-h25fd6f3_2.conda
+https://conda.anaconda.org/conda-forge/noarch/nlohmann_json-abi-3.12.0-h0f90c79_1.conda
+https://conda.anaconda.org/conda-forge/noarch/pybind11-abi-11-hc364b38_1.conda
+https://conda.anaconda.org/conda-forge/noarch/python_abi-3.13-8_cp313.conda
+https://conda.anaconda.org/conda-forge/noarch/tzdata-2025c-hc9c84f9_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
+https://conda.anaconda.org/conda-forge/linux-64/zstd-1.5.7-hb78ec9c_6.conda
+https://conda.anaconda.org/conda-forge/linux-64/ld_impl_linux-64-2.45.1-default_hbd61a6d_101.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-15.2.0-he0feb66_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/bzip2-1.0.8-hda65f42_9.conda
+https://conda.anaconda.org/conda-forge/linux-64/c-ares-1.34.6-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/keyutils-1.6.3-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libexpat-2.7.4-hecca717_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libffi-3.5.2-h3435931_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libgcc-ng-15.2.0-h69a702a_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libiconv-1.18-h3b78370_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/liblzma-5.8.2-hb03c661_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libmpdec-4.0.0-hb03c661_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libstdcxx-15.2.0-h934c35e_18.conda
+https://conda.anaconda.org/conda-forge/linux-64/libuuid-2.41.3-h5347b49_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/lzo-2.10-h280c20c_1002.conda
+https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.5-h2d0b736_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/openssl-3.6.1-h35e630c_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/reproc-14.2.5.post0-hb9d3cd8_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h366c992_103.conda
+https://conda.anaconda.org/conda-forge/linux-64/cpp-expected-1.3.1-h171cf75_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/fmt-12.1.0-hff5e90c_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/icu-78.3-h33c6efd_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libedit-3.1.20250104-pl5321h7949ede_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libev-4.33-hd590300_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libsolv-0.7.36-h9463b59_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libssh2-1.11.1-hcf80075_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/lz4-c-1.10.0-h5888daf_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-h853b02a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/reproc-cpp-14.2.5.post0-h5888daf_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/simdjson-4.2.4-hb700be7_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/yaml-cpp-0.8.0-h3f2d84a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/krb5-1.22.2-ha1258a1_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libnghttp2-1.68.1-h877daf1_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libsqlite-3.52.0-hf4e2dac_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-16-2.15.2-hca6bf5a_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/spdlog-1.17.0-hab81395_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libcurl-8.19.0-hcf29cc6_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/libxml2-2.15.2-he237659_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/python-3.13.12-hc97d973_100_cp313.conda
+https://conda.anaconda.org/conda-forge/linux-64/libarchive-3.8.6-gpl_hc2c16d8_100.conda
+https://conda.anaconda.org/conda-forge/linux-64/menuinst-2.4.2-py313h78bf25f_0.conda
+https://conda.anaconda.org/conda-forge/noarch/archspec-0.2.5-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/backports.zstd-1.3.0-py313h18e8e13_0.conda
+https://conda.anaconda.org/conda-forge/noarch/boltons-25.0.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/brotli-python-1.2.0-py313hf159716_1.conda
+https://conda.anaconda.org/conda-forge/noarch/certifi-2026.2.25-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/charset-normalizer-3.4.6-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/distro-1.9.0-pyhd8ed1ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/frozendict-2.4.7-py313h07c4f96_0.conda
+https://conda.anaconda.org/conda-forge/noarch/hpack-4.1.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/hyperframe-6.1.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/idna-3.11-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/jsonpointer-3.0.0-pyhcf101f3_3.conda
+https://conda.anaconda.org/conda-forge/linux-64/libmamba-2.5.0-hd28c85e_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/msgpack-python-1.1.2-py313h7037e92_1.conda
+https://conda.anaconda.org/conda-forge/noarch/packaging-26.0-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pip-26.0.1-pyh145f28c_0.conda
+https://conda.anaconda.org/conda-forge/noarch/platformdirs-4.9.4-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/pluggy-1.6.0-pyhf9edf01_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/pycosat-0.6.6-py313h07c4f96_3.conda
+https://conda.anaconda.org/conda-forge/noarch/pycparser-2.22-pyh29332c3_1.conda
+https://conda.anaconda.org/conda-forge/noarch/pysocks-1.7.1-pyha55dd90_7.conda
+https://conda.anaconda.org/conda-forge/linux-64/ruamel.yaml.clib-0.2.15-py313h54dd161_1.conda
+https://conda.anaconda.org/conda-forge/noarch/setuptools-82.0.1-pyh332efcf_0.conda
+https://conda.anaconda.org/conda-forge/noarch/tqdm-4.67.3-pyh8f84b5b_0.conda
+https://conda.anaconda.org/conda-forge/noarch/truststore-0.10.4-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/cffi-2.0.0-py313hf46b229_1.conda
+https://conda.anaconda.org/conda-forge/noarch/h2-4.3.0-pyhcf101f3_0.conda
+https://conda.anaconda.org/conda-forge/noarch/jsonpatch-1.33-pyhd8ed1ab_1.conda
+https://conda.anaconda.org/conda-forge/linux-64/libmamba-spdlog-2.5.0-h12fcf84_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/mamba-2.5.0-h9835478_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/ruamel.yaml-0.18.17-py313h54dd161_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/libmambapy-2.5.0-py313h4616538_0.conda
+https://conda.anaconda.org/conda-forge/noarch/urllib3-2.6.3-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/linux-64/zstandard-0.25.0-py313h54dd161_1.conda
+https://conda.anaconda.org/conda-forge/noarch/conda-package-streaming-0.12.0-pyhd8ed1ab_0.conda
+https://conda.anaconda.org/conda-forge/noarch/requests-2.32.5-pyhcf101f3_1.conda
+https://conda.anaconda.org/conda-forge/noarch/conda-libmamba-solver-25.11.0-pyhd8ed1ab_1.conda
+https://conda.anaconda.org/conda-forge/noarch/conda-package-handling-2.4.0-pyh7900ff3_2.conda
+https://conda.anaconda.org/conda-forge/linux-64/conda-26.1.1-py313h78bf25f_0.conda
+
+## ---- dpkg-query -W (system packages)
+adduser	3.134
+alsa-topology-conf	1.2.5.1-2
+alsa-ucm-conf	1.2.8-1
+apt	2.6.1
+base-files	12.4+deb12u5
+base-passwd	3.6.1
+bash	5.2.15-2+b2
+bedtools	2.30.0+dfsg-3
+binutils	2.40-2
+binutils-common	2.40-2
+binutils-x86-64-linux-gnu	2.40-2
+bsdutils	1:2.38.1-5+b1
+bzip2-doc	1.0.8-5
+ca-certificates	20230311
+ca-certificates-java	20230710~deb12u1
+coreutils	9.1-1
+cpp	4:12.2.0-3
+cpp-12	12.2.0-14+deb12u1
+curl	7.88.1-10+deb12u14
+dash	0.5.12-2
+dbus	1.14.10-1~deb12u1
+dbus-bin	1.14.10-1~deb12u1
+dbus-daemon	1.14.10-1~deb12u1
+dbus-session-bus-common	1.14.10-1~deb12u1
+dbus-system-bus-common	1.14.10-1~deb12u1
+debconf	1.5.82
+debian-archive-keyring	2023.3+deb12u1
+debianutils	5.7-0.5~deb12u1
+default-jre-headless	2:1.17-74
+diffutils	1:3.8-4
+dpkg	1.21.22
+e2fsprogs	1.47.0-2
+findutils	4.9.0-4
+fontconfig-config	2.14.1-4
+fonts-dejavu-core	2.37-6
+g++	4:12.2.0-3
+g++-12	12.2.0-14+deb12u1
+gcc	4:12.2.0-3
+gcc-12	12.2.0-14+deb12u1
+gcc-12-base	12.2.0-14+deb12u1
+git	1:2.39.5-0+deb12u3
+git-man	1:2.39.5-0+deb12u3
+gpgv	2.2.40-1.1
+grep	3.8-5
+gzip	1.12-1
+hdf5-helpers	1.10.8+repack1-1
+hostname	3.23+nmu1
+icu-devtools	72.1-3+deb12u1
+init-system-helpers	1.65.2
+java-common	0.74
+less	590-2.1~deb12u2
+libabsl20220623	20220623.1-1+deb12u2
+libacl1	2.3.1-3
+libaec-dev	1.0.6-1+b1
+libaec0	1.0.6-1+b1
+libaom3	3.6.0-1+deb12u2
+libapparmor1	3.0.8-3
+libapt-pkg6.0	2.6.1
+libasan8	12.2.0-14+deb12u1
+libasound2	1.2.8-1+b1
+libasound2-data	1.2.8-1
+libatomic1	12.2.0-14+deb12u1
+libattr1	1:2.5.1-4
+libaudit-common	1:3.0.9-1
+libaudit1	1:3.0.9-1
+libavahi-client3	0.8-10+deb12u1
+libavahi-common-data	0.8-10+deb12u1
+libavahi-common3	0.8-10+deb12u1
+libavif15	0.11.1-1+deb12u1
+libbinutils	2.40-2
+libblkid1	2.38.1-5+b1
+libbrotli1	1.0.9-2+b6
+libbsd0	0.11.7-2
+libbz2-1.0	1.0.8-5+b1
+libbz2-dev	1.0.8-5+b1
+libc-bin	2.36-9+deb12u13
+libc-dev-bin	2.36-9+deb12u13
+libc-devtools	2.36-9+deb12u13
+libc6	2.36-9+deb12u13
+libc6-dev	2.36-9+deb12u13
+libcap-ng0	0.8.3-1+b3
+libcap2	1:2.66-4
+libcbor0.8	0.8.0-2+b1
+libcc1-0	12.2.0-14+deb12u1
+libcom-err2	1.47.0-2
+libcrypt-dev	1:4.4.33-2
+libcrypt1	1:4.4.33-2
+libctf-nobfd0	2.40-2
+libctf0	2.40-2
+libcups2	2.4.2-3+deb12u9
+libcurl3-gnutls	7.88.1-10+deb12u14
+libcurl4	7.88.1-10+deb12u14
+libcurl4-openssl-dev	7.88.1-10+deb12u14
+libdav1d6	1.0.0-2+deb12u1
+libdb5.3	5.3.28+dfsg2-1
+libdbus-1-3	1.14.10-1~deb12u1
+libde265-0	1.0.11-1+deb12u2
+libdebconfclient0	0.270
+libdeflate0	1.14-1
+libedit2	3.1-20221030-2
+liberror-perl	0.17029-2
+libexpat1	2.5.0-1
+libext2fs2	1.47.0-2
+libffi-dev	3.4.4-1
+libffi8	3.4.4-1
+libfido2-1	1.12.0-2+b1
+libfontconfig1	2.14.1-4
+libfreetype6	2.12.1+dfsg-5+deb12u4
+libgav1-1	0.18.0-1+b1
+libgcc-12-dev	12.2.0-14+deb12u1
+libgcc-s1	12.2.0-14+deb12u1
+libgcrypt20	1.10.1-3
+libgd3	2.3.3-9
+libgdbm-compat4	1.23-3
+libgdbm6	1.23-3
+libgfortran5	12.2.0-14+deb12u1
+libglib2.0-0	2.74.6-2+deb12u8
+libglib2.0-data	2.74.6-2+deb12u8
+libgmp10	2:6.2.1+dfsg1-1.1
+libgnutls30	3.7.9-2+deb12u2
+libgomp1	12.2.0-14+deb12u1
+libgpg-error0	1.46-1
+libgprofng0	2.40-2
+libgraphite2-3	1.3.14-1
+libgssapi-krb5-2	1.20.1-2+deb12u1
+libharfbuzz0b	6.0.0+dfsg-3
+libhdf5-103-1	1.10.8+repack1-1
+libhdf5-cpp-103-1	1.10.8+repack1-1
+libhdf5-dev	1.10.8+repack1-1
+libhdf5-fortran-102	1.10.8+repack1-1
+libhdf5-hl-100	1.10.8+repack1-1
+libhdf5-hl-cpp-100	1.10.8+repack1-1
+libhdf5-hl-fortran-100	1.10.8+repack1-1
+libheif1	1.15.1-1+deb12u1
+libhogweed6	3.8.1-2
+libicu-dev	72.1-3+deb12u1
+libicu72	72.1-3+deb12u1
+libidn2-0	2.3.3-1+b1
+libisl23	0.25-1.1
+libitm1	12.2.0-14+deb12u1
+libjansson4	2.14-2
+libjbig0	2.1-6.1
+libjpeg-dev	1:2.1.5-2
+libjpeg62-turbo	1:2.1.5-2
+libjpeg62-turbo-dev	1:2.1.5-2
+libk5crypto3	1.20.1-2+deb12u1
+libkeyutils1	1.6.3-2
+libkrb5-3	1.20.1-2+deb12u1
+libkrb5support0	1.20.1-2+deb12u1
+liblcms2-2	2.14-2
+libldap-2.5-0	2.5.13+dfsg-5
+libldap-common	2.5.13+dfsg-5
+liblerc4	4.0.0+ds-2
+liblsan0	12.2.0-14+deb12u1
+liblz4-1	1.9.4-1
+liblzma-dev	5.4.1-1
+liblzma5	5.4.1-1
+libmd0	1.0.4-2
+libmount1	2.38.1-5+b1
+libmpc3	1.3.1-1
+libmpfr6	4.2.0-1
+libncursesw6	6.4-4
+libnettle8	3.8.1-2
+libnghttp2-14	1.52.0-1+deb12u2
+libnsl-dev	1.3.0-2
+libnsl2	1.3.0-2
+libnspr4	2:4.35-1
+libnss3	2:3.87.1-1+deb12u2
+libnuma1	2.0.16-1
+libp11-kit0	0.24.1-2
+libpam-modules	1.5.2-6+deb12u1
+libpam-modules-bin	1.5.2-6+deb12u1
+libpam-runtime	1.5.2-6+deb12u1
+libpam0g	1.5.2-6+deb12u1
+libpcre2-8-0	10.42-1
+libpcsclite1	1.9.9-2
+libperl5.36	5.36.0-7+deb12u3
+libpkgconf3	1.8.1-1
+libpng16-16	1.6.39-2+deb12u3
+libproc2-0	2:4.0.2-3
+libpsl5	0.21.2-1
+libquadmath0	12.2.0-14+deb12u1
+librav1e0	0.5.1-6
+libreadline8	8.2-1.3
+librtmp1	2.4+20151223.gitfa8646d.1-2+b2
+libsasl2-2	2.1.28+dfsg-10
+libsasl2-modules	2.1.28+dfsg-10
+libsasl2-modules-db	2.1.28+dfsg-10
+libseccomp2	2.5.4-1+b3
+libselinux1	3.4-1+b6
+libsemanage-common	3.4-1
+libsemanage2	3.4-1+b5
+libsepol2	3.4-2.1
+libsmartcols1	2.38.1-5+b1
+libsqlite3-0	3.40.1-2
+libss2	1.47.0-2
+libssh2-1	1.10.0-3+b1
+libssl-dev	3.0.18-1~deb12u2
+libssl3	3.0.18-1~deb12u2
+libstdc++-12-dev	12.2.0-14+deb12u1
+libstdc++6	12.2.0-14+deb12u1
+libsvtav1enc1	1.4.1+dfsg-1
+libsystemd0	252.22-1~deb12u1
+libsz2	1.0.6-1+b1
+libtasn1-6	4.19.0-2
+libtiff6	4.5.0-6+deb12u3
+libtinfo6	6.4-4
+libtirpc-common	1.3.3+ds-1
+libtirpc-dev	1.3.3+ds-1
+libtirpc3	1.3.3+ds-1
+libtsan2	12.2.0-14+deb12u1
+libubsan1	12.2.0-14+deb12u1
+libudev1	252.22-1~deb12u1
+libunistring2	1.0-2
+libuuid1	2.38.1-5+b1
+libwebp7	1.2.4-0.2+deb12u1
+libx11-6	2:1.8.4-2+deb12u2
+libx11-data	2:1.8.4-2+deb12u2
+libx265-199	3.5-2+b1
+libxau6	1:1.0.9-1
+libxcb1	1.15-1
+libxdmcp6	1:1.1.2-3
+libxext6	2:1.3.4-1+b1
+libxml2	2.9.14+dfsg-1.3~deb12u5
+libxml2-dev	2.9.14+dfsg-1.3~deb12u5
+libxmuu1	2:1.1.3-3
+libxpm4	1:3.5.12-1.1+deb12u1
+libxxhash0	0.8.1-1
+libyuv0	0.0~git20230123.b2528b0-1
+libzstd1	1.5.4+dfsg2-5
+linux-libc-dev	6.1.164-1
+login	1:4.13+dfsg1-1+b1
+logsave	1.47.0-2
+make	4.3-4.1
+manpages	6.03-2
+manpages-dev	6.03-2
+mawk	1.3.4.20200120-3.1
+mount	2.38.1-5+b1
+ncurses-base	6.4-4
+ncurses-bin	6.4-4
+netbase	6.4
+openjdk-17-jre-headless	17.0.18+8-1~deb12u1
+openssh-client	1:9.2p1-2+deb12u7
+openssl	3.0.18-1~deb12u2
+passwd	1:4.13+dfsg1-1+b1
+patch	2.7.6-7
+perl	5.36.0-7+deb12u3
+perl-base	5.36.0-7+deb12u3
+perl-modules-5.36	5.36.0-7+deb12u3
+pkg-config	1.8.1-1
+pkgconf	1.8.1-1
+pkgconf-bin	1.8.1-1
+procps	2:4.0.2-3
+psmisc	23.6-1
+publicsuffix	20230209.2326-1
+readline-common	8.2-1.3
+rpcsvc-proto	1.4.3-1
+sed	4.9-1
+shared-mime-info	2.2-1
+sysvinit-utils	3.06-4
+tar	1.34+dfsg-1.2+deb12u1
+tzdata	2024a-0+deb12u1
+usr-is-merged	37~deb12u1
+util-linux	2.38.1-5+b1
+util-linux-extra	2.38.1-5+b1
+wget	1.21.3-1+deb12u1
+xauth	1:1.1.2-1
+xdg-user-dirs	0.18-1
+zlib1g	1:1.2.13.dfsg-1
+zlib1g-dev	1:1.2.13.dfsg-1
