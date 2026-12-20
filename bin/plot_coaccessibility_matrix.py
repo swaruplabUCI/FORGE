@@ -21,11 +21,13 @@ Inputs:
   --peak-annotation      peaks_annotated.tsv (peakType column required)
 
 Outputs (in --outdir):
-  coacc_correlation_matrix.{pdf,png}     — multi-panel summary figure
+  coacc_correlation_matrix.{pdf,png,svg} — multi-panel summary figure (print-size house style)
   coacc_correlation_summary.tsv          — long table of r per stratum
 """
 
 import argparse
+import os
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -34,6 +36,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import forge_plot_style as fps  # noqa: E402  (print-size house style; bin/forge_plot_style.py)
+fps.apply()
 
 
 DISTANCE_BINS = [(0, 50_000), (50_000, 200_000), (200_000, 500_000)]
@@ -119,27 +125,30 @@ def main():
     summary = pd.DataFrame(rows)
     summary.to_csv(outdir / "coacc_correlation_summary.tsv", sep="\t", index=False)
 
-    # Render multi-panel figure
-    fig = plt.figure(figsize=(14, 10))
-    gs = fig.add_gridspec(2, 3)
-    ax_hex = fig.add_subplot(gs[0, 0])
-    ax_mat = fig.add_subplot(gs[0, 1])
-    ax_pt  = fig.add_subplot(gs[1, 0])
-    ax_dist = fig.add_subplot(gs[1, 1])
-    ax_sum = fig.add_subplot(gs[:, 2])
+    # Render multi-panel figure at print size. Panels are placed in mm (x, y from bottom-left, w, h).
+    FW, FH = 174.0, 118.0                                    # Cell Press full width
+    fig = plt.figure(figsize=(FW * fps.MM, FH * fps.MM))
+    def _ax(x, y, w, h):
+        return fig.add_axes([x / FW, y / FH, w / FW, h / FH])
+    ax_hex  = _ax(14, 64, 40, 40)
+    ax_mat  = _ax(72, 68, 32, 32)
+    ax_pt   = _ax(14, 16, 44, 28)
+    ax_dist = _ax(74, 16, 28, 28)
+    ax_sum  = _ax(122, 8, 50, 96)
 
-    # 1. Hexbin
+    # 1. Hexbin (rasterized: one hexagon per occupied bin would bloat the PDF)
     if len(merged) > 10:
         hb = ax_hex.hexbin(merged["coaccess_ctrl"], merged["coaccess_trt"],
-                          gridsize=50, cmap="YlOrRd", mincnt=1)
-        plt.colorbar(hb, ax=ax_hex, label="count")
+                          gridsize=50, cmap="YlOrRd", mincnt=1, linewidths=0,
+                          rasterized=True)
+        fps.colorbar(fig, hb, ax_hex, label="count")
     r_all = summary.loc[summary["stratum"] == "all", "pearson_r"].iloc[0]
     ax_hex.set_xlabel(f"{args.control_label} coaccess")
     ax_hex.set_ylabel(f"{args.treatment_label} coaccess")
-    ax_hex.set_title(f"All pairs — r = {r_all:.3f}", fontsize=10)
     lim = (min(ax_hex.get_xlim()[0], ax_hex.get_ylim()[0]),
            max(ax_hex.get_xlim()[1], ax_hex.get_ylim()[1]))
-    ax_hex.plot(lim, lim, "--", color="gray", linewidth=0.6)
+    ax_hex.plot(lim, lim, "--", color="gray", linewidth=0.5)
+    fps.finish(ax_hex, f"All pairs — r = {r_all:.3f}")
 
     # 2. 2x2 condition matrix
     M = np.array([[1.0, r_all], [r_all, 1.0]])
@@ -150,34 +159,44 @@ def main():
     for i in range(2):
         for j in range(2):
             ax_mat.text(j, i, f"{M[i, j]:.3f}", ha="center", va="center",
-                       color="black", fontsize=10)
-    ax_mat.set_title("Condition correlation matrix")
-    plt.colorbar(im, ax=ax_mat, fraction=0.05)
+                       color="white" if abs(M[i, j]) > 0.6 else "black",
+                       fontsize=fps.FS_TICK)
+    for side in ("top", "right"):
+        ax_mat.spines[side].set_visible(True)
+    fps.finish(ax_mat, "Condition correlation matrix")
+    cax_mat = _ax(106, 68, 2.2, 32)
+    cb = fig.colorbar(im, cax=cax_mat)
+    cb.set_label("Pearson r", fontsize=fps.FS_TICK)
+    cb.ax.tick_params(labelsize=fps.FS_TICK, width=0.4, length=1.5)
+    cb.outline.set_linewidth(0.4)
 
     # 3. Per-pair-type bar
     pt_rows = summary[summary["stratum"] == "pair_type"]
     if not pt_rows.empty:
-        ax_pt.bar(pt_rows["value"], pt_rows["pearson_r"], color="#4c72b0")
+        ax_pt.bar(pt_rows["value"], pt_rows["pearson_r"], color="#4c72b0",
+                  linewidth=0)
         ax_pt.set_ylabel("Pearson r")
-        ax_pt.set_title("Correlation by peak-pair biotype")
         ax_pt.tick_params(axis="x", rotation=30)
         for tl in ax_pt.get_xticklabels():
             tl.set_horizontalalignment("right")
+            tl.set_rotation_mode("anchor")
         ax_pt.axhline(0, color="gray", linewidth=0.5)
+        fps.finish(ax_pt, "Correlation by peak-pair biotype")
     else:
         ax_pt.set_axis_off()
 
     # 4. Per-distance bar
     dist_rows = summary[summary["stratum"] == "distance_kb"]
     if not dist_rows.empty:
-        ax_dist.bar(dist_rows["value"], dist_rows["pearson_r"], color="#55a868")
+        ax_dist.bar(dist_rows["value"], dist_rows["pearson_r"], color="#55a868",
+                    linewidth=0)
         ax_dist.set_ylabel("Pearson r")
-        ax_dist.set_title("Correlation by genomic distance (kb)")
         ax_dist.axhline(0, color="gray", linewidth=0.5)
+        fps.finish(ax_dist, "Correlation by genomic distance (kb)")
     else:
         ax_dist.set_axis_off()
 
-    # 5. Summary table
+    # 5. Summary table (the same numbers as coacc_correlation_summary.tsv)
     ax_sum.axis("off")
     table_rows = [["stratum", "value", "n_pairs", "Pearson r", "p"]]
     for _, r in summary.iterrows():
@@ -185,16 +204,16 @@ def main():
                           f"{r['pearson_r']:.3f}", f"{r['pval']:.1e}"])
     tbl = ax_sum.table(cellText=table_rows[1:], colLabels=table_rows[0],
                       loc="center", cellLoc="left")
-    tbl.auto_set_font_size(False); tbl.set_fontsize(8)
-    tbl.scale(1, 1.4)
+    tbl.auto_set_font_size(False); tbl.set_fontsize(fps.FS_ANNOT)
+    tbl.auto_set_column_width(list(range(len(table_rows[0]))))
+    for cell in tbl.get_celld().values():
+        cell.set_linewidth(0.3)
+        cell.set_height(cell.get_height() * 1.3)
 
     fig.suptitle(f"Cicero co-accessibility — {args.control_label} vs {args.treatment_label}",
-                 fontsize=12)
-    fig.tight_layout()
-    for ext in ("pdf", "png"):
-        fig.savefig(outdir / f"coacc_correlation_matrix.{ext}", dpi=200,
-                   bbox_inches="tight")
-    plt.close(fig)
+                 fontsize=fps.FS_TITLE + 1, fontweight="bold", y=(FH - 2) / FH)
+    # Same published names (pdf + png); svg added for editable text.
+    fps.save(fig, str(outdir / "coacc_correlation_matrix"))
     print(f"[2C] wrote multi-panel correlation summary "
           f"(n_strata={len(summary)})", flush=True)
 
