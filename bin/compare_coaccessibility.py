@@ -15,11 +15,13 @@ Inputs:
 Outputs:
     - coaccessibility_correlation.tsv (per-peak-pair comparison)
     - condition_specific_enhancers.bed (differential enhancers)
-    - coaccessibility_comparison.png (hexbin scatter)
+    - coaccessibility_comparison.{png,pdf,svg} (hexbin scatter; print-size house style)
     - coaccessibility_summary.txt
 """
 
 import argparse
+import os
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -28,6 +30,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import forge_plot_style as fps  # noqa: E402  (print-size house style; bin/forge_plot_style.py)
+fps.apply()
 
 
 def parse_args():
@@ -154,35 +160,33 @@ def main():
     enh_df.to_csv(enh_path, sep='\t', index=False, header=False)
     print(f"  Wrote {len(enh_df)} condition-specific enhancer peaks to {enh_path}")
 
-    # Hexbin scatter plot (Shi et al. style)
-    fig, ax = plt.subplots(figsize=(8, 8))
+    # Hexbin scatter plot (Shi et al. style), print size: 50 x 50 mm axes
+    fig, ax = fps.figure(50, 50)
 
     if len(shared) > 10:
         hb = ax.hexbin(
             shared['coaccess_ctrl'], shared['coaccess_trt'],
-            gridsize=50, cmap='YlOrRd', mincnt=1)
-        plt.colorbar(hb, ax=ax, label='Count')
+            gridsize=50, cmap='YlOrRd', mincnt=1, linewidths=0, rasterized=True)
+        fps.colorbar(fig, hb, ax, label='Count')
     else:
         ax.scatter(merged['coaccess_ctrl'], merged['coaccess_trt'],
-                   alpha=0.3, s=5, color='steelblue')
+                   alpha=0.3, s=2, color='steelblue', linewidths=0)
 
     # Diagonal line
     lims = [min(ax.get_xlim()[0], ax.get_ylim()[0]),
             max(ax.get_xlim()[1], ax.get_ylim()[1])]
-    ax.plot(lims, lims, '--', color='gray', alpha=0.5, linewidth=1)
+    ax.plot(lims, lims, '--', color='gray', alpha=0.5, linewidth=0.5)
 
-    ax.set_xlabel(f'{args.control_label} co-accessibility', fontsize=12)
-    ax.set_ylabel(f'{args.treatment_label} co-accessibility', fontsize=12)
-    ax.set_title(
-        f'Co-accessibility: {args.control_label} vs {args.treatment_label}\n'
-        f'Pearson r = {r:.3f} (n = {len(shared):,} shared pairs)',
-        fontsize=13)
+    ax.set_xlabel(f'{args.control_label} co-accessibility')
+    ax.set_ylabel(f'{args.treatment_label} co-accessibility')
     ax.set_aspect('equal')
+    fps.finish(ax,
+               f'Co-accessibility: {args.control_label} vs {args.treatment_label}\n'
+               f'Pearson r = {r:.3f} (n = {len(shared):,} shared pairs)')
 
-    plt.tight_layout()
+    # Same published name (png); pdf + svg added for print / editable text.
     plot_path = outdir / 'coaccessibility_comparison.png'
-    plt.savefig(plot_path, dpi=200, bbox_inches='tight')
-    plt.close()
+    fps.save(fig, str(outdir / 'coaccessibility_comparison'))
     print(f"  Saved scatter plot: {plot_path}")
 
     # Summary
